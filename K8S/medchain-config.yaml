@@ -19,8 +19,10 @@ data:
   LOG_SERVICE_NAME: "medchain-backend"
   LOG_ENVIRONMENT: "development"
   LOG_FILE_PATH: "/app/logs/medchain.jsonl"
-  CHAIN_RPC_URL: "http://chain:8545"
-  ANCHOR_PRIVATE_KEY: "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
+  # Sepolia. The RPC URL and signing key live in the Secret, not here.
+  CHAIN_ID: "11155111"
+  # Set to the deployed AnchorRegistry address after running deploy_anchor_registry.
+  ANCHOR_CONTRACT_ADDRESS: ""
   BLOCKCHAIN_DIFFICULTY: "3"
   MEDCHAIN_KEY_ID: "env-v1"
   GOOGLE_OAUTH_REDIRECT_URI: "https://medchain.dev/api/auth/google/callback/"

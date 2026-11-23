@@ -1,9 +1,11 @@
+from django.core.exceptions import ImproperlyConfigured
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from requests.exceptions import ConnectionError as RequestsConnectionError
 from requests.exceptions import Timeout
 from rest_framework import permissions, status, viewsets
+from web3.exceptions import BadFunctionCallOutput, ContractLogicError
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
@@ -313,7 +315,10 @@ def _integrity_data(episode):
     verification_available = True
     try:
         anchor_errors = anchoring.verify_anchors(episode)
-    except (OSError, RequestsConnectionError, Timeout, anchoring.TransactionNotFound) as error:
+    except (
+        OSError, RequestsConnectionError, Timeout, anchoring.TransactionNotFound,
+        ImproperlyConfigured, BadFunctionCallOutput, ContractLogicError,
+    ) as error:
         verification_available = False
         anchor_errors = [f"Blockchain verification unavailable: {error}"]
     for chain_name in Block.Chain.values:

@@ -54,6 +54,11 @@ INSTALLED_APPS = [
 BLOCKCHAIN_DIFFICULTY = int(os.environ.get("BLOCKCHAIN_DIFFICULTY", "3"))
 CHAIN_RPC_URL = os.environ.get("CHAIN_RPC_URL", "http://chain:8545")
 ANCHOR_PRIVATE_KEY = os.environ.get("ANCHOR_PRIVATE_KEY", "")
+# Default to Sepolia so a contract deployment can never silently target mainnet.
+CHAIN_ID = int(os.environ.get("CHAIN_ID", "11155111"))
+# Empty means use the legacy self-addressed transaction path.
+ANCHOR_CONTRACT_ADDRESS = os.environ.get("ANCHOR_CONTRACT_ADDRESS", "")
+ANCHOR_ARTIFACT_PATH = os.environ.get("ANCHOR_ARTIFACT_PATH", "")
 
 
 REST_FRAMEWORK = {

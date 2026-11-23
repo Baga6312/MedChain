@@ -36,7 +36,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { src: "ghcr.io/foundry-rs/foundry:latest", dst: "medchain-chain:latest" }
           - { src: "docker.elastic.co/elasticsearch/elasticsearch:8.15.3", dst: "medchain-elasticsearch:8.15.3" }
           - { src: "docker.elastic.co/kibana/kibana:8.15.3", dst: "medchain-kibana:8.15.3" }
           - { src: "fluent/fluent-bit:3.1", dst: "medchain-fluent-bit:3.1" }

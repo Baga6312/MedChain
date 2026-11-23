@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.management.base import BaseCommand
 
 from healthcare.blockchain import anchoring, crypto
@@ -31,8 +32,17 @@ class Command(BaseCommand):
              .order_by("block_index").first())
         if a is None:
             return w("ANCHOR   none yet (run: manage.py anchor_chains)")
-        onchain = bytes(anchoring._w3().eth.get_transaction(a.tx_hash)["input"])
-        want = anchoring.anchor_data(b.chain_id, a.block_hash)
         w(f"ANCHOR   tx={a.tx_hash}  eth block={a.eth_block}  covers block #{a.block_index}")
-        w(f"ONCHAIN  input=0x{onchain.hex()}")
-        w(f"MATCH    {'YES' if onchain == want else 'NO'}")
+        if a.method == "contract":
+            contract = anchoring._contract(anchoring._w3())
+            present = contract.functions.isAnchored(
+                anchoring._chain_hash(b.chain_id),
+                anchoring._block_hash_bytes(a.block_hash),
+            ).call()
+            w(f"ONCHAIN  registry={settings.ANCHOR_CONTRACT_ADDRESS} isAnchored={'YES' if present else 'NO'}")
+            w(f"MATCH    {'YES' if present else 'NO'}")
+        else:
+            onchain = bytes(anchoring._w3().eth.get_transaction(a.tx_hash)["input"])
+            want = anchoring.anchor_data(b.chain_id, a.block_hash)
+            w(f"ONCHAIN  input=0x{onchain.hex()}")
+            w(f"MATCH    {'YES' if onchain == want else 'NO'}")

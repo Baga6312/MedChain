@@ -1,0 +1,46 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  namespace: medchain
+  name: anchor-chains
+  labels:
+    app: backend
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          initContainers:
+            - name: prepare-logs
+              image: busybox:1.36
+              command:
+                - sh
+                - -c
+                - mkdir -p /app/logs && chmod 0777 /app/logs
+              volumeMounts:
+                - name: logs
+                  mountPath: /app/logs
+          containers:
+            - name: anchor
+              image: r1bit99/medchain-backend:latest
+              imagePullPolicy: IfNotPresent
+              command:
+                - python
+                - manage.py
+                - recover_anchors
+              envFrom:
+                - configMapRef:
+                    name: medchain-config
+                - secretRef:
+                    name: medchain-secret
+              volumeMounts:
+                - name: logs
+                  mountPath: /app/logs
+          restartPolicy: OnFailure
+          volumes:
+            - name: logs
+              emptyDir: {}

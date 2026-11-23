@@ -22,4 +22,8 @@ def _anchor(event_pk):
 def record_event_on_chain(sender, instance, created, raw=False, **kwargs):
     if created and not raw:
         chain.append_event(instance)
+        if anchoring._is_contract_mode():
+            # Sepolia receipt waits are ~12 s; anchoring runs via recover_anchors
+            # (startup + scheduled job), never on the request thread.
+            return
         transaction.on_commit(lambda: _anchor(instance.pk))

@@ -1,19 +1,5 @@
 services:
 
-
-  chain:
-    image: ghcr.io/foundry-rs/foundry:latest
-    command: ["anvil --host 0.0.0.0 --port 8545 --chain-id 31337 --state /data/anvil-state.json"]
-    volumes:
-      - anvildata:/data
-    healthcheck:
-      test: ["CMD-SHELL", "cast block-number --rpc-url http://localhost:8545"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-
-
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
     environment:
@@ -88,8 +74,12 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     environment:
-      CHAIN_RPC_URL: ${CHAIN_RPC_URL:-http://chain:8545}
-      ANCHOR_PRIVATE_KEY: ${ANCHOR_PRIVATE_KEY:-0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80}
+      CHAIN_RPC_URL: ${CHAIN_RPC_URL:?CHAIN_RPC_URL is required}
+      # Public Hardhat keys are never a valid default on a real network.
+      ANCHOR_PRIVATE_KEY: ${ANCHOR_PRIVATE_KEY:?ANCHOR_PRIVATE_KEY is required}
+      # Empty selects the legacy path for ad-hoc local Anvil runs.
+      ANCHOR_CONTRACT_ADDRESS: ${ANCHOR_CONTRACT_ADDRESS:-}
+      CHAIN_ID: ${CHAIN_ID:-11155111}
       MEDCHAIN_MASTER_KEY: ${MEDCHAIN_MASTER_KEY:?MEDCHAIN_MASTER_KEY is required}
       MEDCHAIN_KEY_ID: ${MEDCHAIN_KEY_ID:-env-v1}
       BLOCKCHAIN_DIFFICULTY: ${BLOCKCHAIN_DIFFICULTY:-3}
@@ -121,8 +111,6 @@ services:
       db:
         condition: service_healthy
       redis:
-        condition: service_healthy
-      chain:
         condition: service_healthy
     ports:
       - "${BACKEND_PORT}:${BACKEND_PORT}"
@@ -173,4 +161,3 @@ volumes:
   redisdata:
   media:
   elasticsearchdata:
-  anvildata:

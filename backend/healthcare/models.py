@@ -370,6 +370,14 @@ class Anchor(models.Model):
     block_hash = models.CharField(max_length=64)
     tx_hash = models.CharField(max_length=66)
     eth_block = models.PositiveIntegerField()
+    # Rows created before the Solidity migration stay on the legacy verification path.
+    method = models.CharField(
+        max_length=16,
+        choices=[("legacy", "legacy"), ("contract", "contract")],
+        default="legacy",
+    )
+    # Superseded anchors remain as audit evidence but are excluded from verification.
+    active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
