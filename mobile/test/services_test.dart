@@ -21,6 +21,22 @@ void main() {
     expect(LocaleNotifier.supportedCodes, ['en', 'fr', 'ar']);
   });
 
+  test('Android Firebase config matches the app package and Dart defaults', () {
+    final config = jsonDecode(
+      File('android/app/google-services.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    final client = (config['client'] as List).first as Map<String, dynamic>;
+    final package = (client['client_info'] as Map<String, dynamic>)['android_client_info']
+        as Map<String, dynamic>;
+    final packageName = package['package_name'] as String;
+    final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+    expect(gradle, contains('applicationId = "$packageName"'));
+
+    final options = File('lib/firebase_options.dart').readAsStringSync();
+    final projectId = (config['project_info'] as Map<String, dynamic>)['project_id'];
+    expect(options, contains("'$projectId'"));
+  });
+
   test('all ARB catalogs have the same keys and translated values', () {
     final catalogs = <String, Map<String, dynamic>>{};
     for (final code in ['en', 'fr', 'ar']) {

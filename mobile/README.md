@@ -21,8 +21,10 @@ routing with go_router.
 
 ## Configuration
 
-Firebase and ad configuration are passed at build time; nothing sensitive is
-stored in source:
+`android/app/google-services.json` contains a real Android Firebase
+configuration, so the app builds and Firebase Auth/Firestore/FCM work out of
+the box. To point the app at a different Firebase project, supply the values
+at build time; nothing sensitive is stored in Dart source:
 
 ```powershell
 flutter run ^
@@ -36,9 +38,10 @@ flutter run ^
   --dart-define=GOOGLE_SERVER_CLIENT_ID=<web-client-id>
 ```
 
-Add the Firebase project's `google-services.json` under `android/app/` before
-building an Android APK. When Firebase defines are absent the REST-only flows
-still work; Firebase-backed screens show their empty state.
+Google Sign-In additionally requires the app's SHA-1 certificate and a Web
+OAuth client ID registered in the Firebase console. Pass that ID as
+`GOOGLE_SERVER_CLIENT_ID`; without it the email/password and REST flows still
+work and Google Sign-In reports a clear diagnostic.
 
 Ad unit IDs default to Google's published test IDs and can be overridden with
 `ADMOB_BANNER_ID` and `ADMOB_INTERSTITIAL_ID`.

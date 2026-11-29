@@ -38,7 +38,7 @@ class PushNotificationService {
     if (!FirebaseService.isAvailable) return;
 
     await _plugin.initialize(
-      settings: const InitializationSettings(
+      const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       ),
       onDidReceiveNotificationResponse: (response) {
@@ -94,10 +94,10 @@ class PushNotificationService {
     String? screen,
   }) async {
     await _plugin.show(
-      id: DateTime.now().millisecondsSinceEpoch.remainder(100000),
-      title: title,
-      body: body,
-      notificationDetails: NotificationDetails(
+      DateTime.now().millisecondsSinceEpoch.remainder(100000),
+      title,
+      body,
+      NotificationDetails(
         android: AndroidNotificationDetails(
           _channel.id,
           _channel.name,
