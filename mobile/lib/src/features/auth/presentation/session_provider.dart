@@ -1,9 +1,9 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../shared/network/api_client.dart';
-import '../data/auth_repository.dart';
-import '../domain/auth_user.dart';
+import 'package:medchain_mobile/src/shared/network/api_client.dart';
+import 'package:medchain_mobile/src/features/auth/data/auth_repository.dart';
+import 'package:medchain_mobile/src/features/auth/domain/auth_user.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return AuthRepository(

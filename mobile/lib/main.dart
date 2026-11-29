@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'src/app.dart';
+import 'package:medchain_mobile/src/app.dart';
+import 'package:medchain_mobile/src/shared/services/ad_service.dart';
+import 'package:medchain_mobile/src/shared/services/firebase_service.dart';
+import 'package:medchain_mobile/src/shared/services/push_service.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await FirebaseService.initialize();
+  await AdService.initialize();
+  await PushNotificationService.initialize();
   runApp(const ProviderScope(child: MedChainApp()));
 }
-

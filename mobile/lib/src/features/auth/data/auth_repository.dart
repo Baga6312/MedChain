@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
-import '../domain/auth_user.dart';
+import 'package:medchain_mobile/src/features/auth/domain/auth_user.dart';
 
 class AuthException implements Exception {
   const AuthException(this.message);

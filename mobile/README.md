@@ -1,55 +1,52 @@
 # MedChain mobile client
 
-This is a Flutter/Dart-only client scaffold for the existing MedChain backend.
-Flutter is intentionally not installed or executed by this change.
+Flutter client for the MedChain backend. State is managed with Riverpod and
+routing with go_router.
 
-The client implements only:
+## Features
 
-- email/password registration;
-- email/password login;
-- session-token storage;
-- authenticated `GET /api/auth/me/`;
-- logout.
+- Firebase Authentication: email/password and Google Sign-In.
+- Cloud Firestore: appointments and in-app notifications under
+  `users/{uid}/{collection}`.
+- Firebase Cloud Messaging: foreground, background and tap-to-open handling.
+  An in-app action (appointment confirmation) also raises a notification.
+- Forms with validation on every input screen.
+- French, English and Arabic (RTL), switchable in Settings.
+- Persistent light/dark theme, Drawer, BottomNavigationBar and TabBar.
+- Fourteen named screens with nested navigation and argument passing.
+- Hero, AnimatedContainer, AnimatedOpacity and Lottie animations.
+- Dio REST client with FutureBuilder/ListView.builder, loading, empty and
+  error states.
+- Google Mobile Ads banner and interstitial using Google test unit IDs.
 
-The mobile app communicates with Django through the API. It must never connect
-directly to PostgreSQL or Redis; Redis remains an internal backend cache.
+## Configuration
 
-## Backend URL
-
-The default Android emulator URL is:
-
-```text
-http://10.0.2.2:8000/api
-```
-
-Override it per environment without editing Dart source:
-
-```powershell
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api
-```
-
-For Google Sign-In, use the Web OAuth client ID as the backend
-`GOOGLE_OAUTH_CLIENT_ID` and pass the same value to Flutter:
+Firebase and ad configuration are passed at build time; nothing sensitive is
+stored in source:
 
 ```powershell
-flutter run -d <device> `
-  --dart-define=API_BASE_URL=http://192.168.100.37:8000/api `
+flutter run ^
+  --dart-define=API_BASE_URL=http://10.0.2.2:8000/api ^
+  --dart-define=FIREBASE_API_KEY=<api-key> ^
+  --dart-define=FIREBASE_APP_ID=<android-app-id> ^
+  --dart-define=FIREBASE_IOS_APP_ID=<ios-app-id> ^
+  --dart-define=FIREBASE_MESSAGING_SENDER_ID=<sender-id> ^
+  --dart-define=FIREBASE_PROJECT_ID=<project-id> ^
+  --dart-define=FIREBASE_STORAGE_BUCKET=<bucket> ^
   --dart-define=GOOGLE_SERVER_CLIENT_ID=<web-client-id>
 ```
 
-In Google Cloud Console, enable the Google Identity API, configure the OAuth
-consent screen, and create an Android OAuth client for the app's package name
-and SHA-1 signing certificate. The Android client is used by Google Sign-In;
-the Web client ID is the server client ID sent to the backend.
+Add the Firebase project's `google-services.json` under `android/app/` before
+building an Android APK. When Firebase defines are absent the REST-only flows
+still work; Firebase-backed screens show their empty state.
 
-## Short development command
+Ad unit IDs default to Google's published test IDs and can be overridden with
+`ADMOB_BANNER_ID` and `ADMOB_INTERSTITIAL_ID`.
 
-The repository includes a PowerShell launcher that reads
-`GOOGLE_OAUTH_CLIENT_ID` and `MOBILE_API_BASE_URL` from the root `.env`:
+## Verification
 
-```powershell
-.\mobile\run-dev.ps1 -Device adb-R58M92F2MGX-L7U0Od._adb-tls-connect._tcp
+```bash
+flutter gen-l10n
+flutter analyze
+flutter test
 ```
-
-For a physical phone, set `MOBILE_API_BASE_URL` in `.env` to the computer's
-LAN address, for example `http://192.168.100.37:8000/api`.

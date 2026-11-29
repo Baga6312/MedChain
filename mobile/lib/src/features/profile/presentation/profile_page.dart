@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../auth/data/auth_repository.dart';
-import '../../auth/presentation/session_provider.dart';
-import '../../../shared/config/api_config.dart';
+import 'package:medchain_mobile/l10n/generated/app_localizations.dart';
+import 'package:medchain_mobile/src/features/auth/data/auth_repository.dart';
+import 'package:medchain_mobile/src/features/auth/presentation/session_provider.dart';
+import 'package:medchain_mobile/src/shared/config/api_config.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
@@ -53,22 +54,24 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final error = ref.read(sessionProvider).error;
     setState(() => _saving = false);
     if (error != null) {
+      final labels = AppLocalizations.of(context)!;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error is AuthException ? error.message : 'Unable to update profile.')),
+        SnackBar(content: Text(error is AuthException ? error.message : labels.error)),
       );
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Profile updated.')),
+      SnackBar(content: Text(AppLocalizations.of(context)!.updated)),
     );
     context.pop();
   }
 
   @override
   Widget build(BuildContext context) {
+    final labels = AppLocalizations.of(context)!;
     final user = ref.watch(sessionProvider).valueOrNull;
     return Scaffold(
-      appBar: AppBar(title: const Text('My profile')),
+      appBar: AppBar(title: Text(labels.profile)),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -78,17 +81,34 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             const SizedBox(height: 12),
             Center(child: Text(user?.email ?? '', style: Theme.of(context).textTheme.bodySmall)),
             const SizedBox(height: 24),
-            TextFormField(controller: _firstName, decoration: const InputDecoration(labelText: 'First name'), validator: _required),
+            TextFormField(
+              controller: _firstName,
+              decoration: InputDecoration(labelText: labels.firstName),
+              validator: _required,
+            ),
             const SizedBox(height: 12),
-            TextFormField(controller: _lastName, decoration: const InputDecoration(labelText: 'Last name'), validator: _required),
+            TextFormField(
+              controller: _lastName,
+              decoration: InputDecoration(labelText: labels.lastName),
+              validator: _required,
+            ),
             const SizedBox(height: 12),
-            TextFormField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone')),
+            TextFormField(
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+              decoration: InputDecoration(labelText: labels.phone),
+            ),
             const SizedBox(height: 12),
-            TextFormField(controller: _address, decoration: const InputDecoration(labelText: 'Address')),
+            TextFormField(
+              controller: _address,
+              decoration: InputDecoration(labelText: labels.address),
+            ),
             const SizedBox(height: 24),
             FilledButton(
               onPressed: _saving ? null : _save,
-              child: _saving ? const CircularProgressIndicator() : const Text('Save changes'),
+              child: _saving
+                  ? const CircularProgressIndicator()
+                  : Text(labels.save),
             ),
           ],
         ),
@@ -96,8 +116,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     );
   }
 
-  String? _required(String? value) =>
-      value == null || value.trim().isEmpty ? 'This field is required.' : null;
+  String? _required(String? value) => value == null || value.trim().isEmpty
+      ? AppLocalizations.of(context)!.fieldRequired
+      : null;
 }
 
 class _ProfileAvatar extends StatelessWidget {

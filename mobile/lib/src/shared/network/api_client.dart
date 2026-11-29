@@ -2,7 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../config/api_config.dart';
+import 'package:medchain_mobile/src/shared/config/api_config.dart';
 
 final apiClientProvider = Provider<Dio>((ref) {
   const storage = FlutterSecureStorage();

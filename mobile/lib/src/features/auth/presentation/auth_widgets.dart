@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../shared/theme/theme_provider.dart';
+import 'package:medchain_mobile/src/shared/theme/theme_provider.dart';
 
 class AuthShell extends ConsumerWidget {
   const AuthShell({required this.title, required this.subtitle, required this.child, super.key});
@@ -44,15 +44,18 @@ class AuthShell extends ConsumerWidget {
                         children: [
                           Row(
                             children: [
-                              Container(
-                                width: 42,
-                                height: 42,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: theme.colorScheme.primary,
-                                  borderRadius: BorderRadius.circular(12),
+                              Hero(
+                                tag: 'medchain-logo',
+                                child: Container(
+                                  width: 42,
+                                  height: 42,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.primary,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Icon(Icons.health_and_safety, color: Colors.white),
                                 ),
-                                child: const Icon(Icons.health_and_safety, color: Colors.white),
                               ),
                               const SizedBox(width: 12),
                               Text('MedChain', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../data/auth_repository.dart';
-import 'session_provider.dart';
-import 'auth_widgets.dart';
+import 'package:medchain_mobile/l10n/generated/app_localizations.dart';
+import 'package:medchain_mobile/src/shared/services/firebase_service.dart';
+import 'package:medchain_mobile/src/features/auth/data/auth_repository.dart';
+import 'package:medchain_mobile/src/features/auth/presentation/session_provider.dart';
+import 'package:medchain_mobile/src/features/auth/presentation/auth_widgets.dart';
 
 class RegisterPage extends ConsumerStatefulWidget {
   const RegisterPage({super.key});
@@ -38,6 +40,12 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     FocusScope.of(context).unfocus();
     setState(() => _isSubmitting = true);
     try {
+      if (FirebaseService.isAvailable) {
+        await FirebaseAuthService().registerWithEmail(
+          email: _email.text,
+          password: _password.text,
+        );
+      }
       await ref.read(sessionProvider.notifier).register(
             email: _email.text,
             password: _password.text,
@@ -57,6 +65,12 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
           SnackBar(content: Text(error.message)),
         );
       }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(firebaseErrorMessage(error))),
+        );
+      }
     } finally {
       if (mounted) {
         setState(() => _isSubmitting = false);
@@ -66,6 +80,17 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   }
 
   Future<void> _googleSignIn() async {
+    if (FirebaseService.isAvailable) {
+      try {
+        await FirebaseAuthService().signInWithGoogle(
+          serverClientId: const String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID'),
+        );
+      } catch (error) {
+        if (!mounted) return;
+        await showAuthError(context, firebaseErrorMessage(error));
+        return;
+      }
+    }
     await ref.read(sessionProvider.notifier).loginWithGoogle();
     if (!mounted) return;
     final error = ref.read(sessionProvider).error;
@@ -81,9 +106,10 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
+    final labels = AppLocalizations.of(context)!;
     return AuthShell(
-      title: 'Create your account',
-      subtitle: 'Join MedChain and keep your care organized in one place.',
+      title: labels.createAccount,
+      subtitle: labels.registerSubtitle,
       child: Form(
           key: _formKey,
           child: Column(
@@ -91,28 +117,28 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
             children: [
               TextFormField(
                 controller: _firstName,
-                decoration: authInput('First name', Icons.person_outline),
-                validator: _required,
+                decoration: authInput(labels.firstName, Icons.person_outline),
+                validator: (value) => _required(value, labels.fieldRequired),
               ),
               TextFormField(
                 controller: _lastName,
-                decoration: authInput('Last name', Icons.person_outline),
-                validator: _required,
+                decoration: authInput(labels.lastName, Icons.person_outline),
+                validator: (value) => _required(value, labels.fieldRequired),
               ),
               TextFormField(
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
-                decoration: authInput('Email', Icons.email_outlined),
+                decoration: authInput(labels.email, Icons.email_outlined),
                 validator: (value) => value == null || !value.contains('@')
-                    ? 'Enter a valid email.'
+                    ? labels.enterValidEmail
                     : null,
               ),
               TextFormField(
                 controller: _password,
                 obscureText: true,
-                decoration: authInput('Password', Icons.lock_outline),
+                decoration: authInput(labels.password, Icons.lock_outline),
                 validator: (value) => value == null || value.length < 8
-                    ? 'Use at least 8 characters.'
+                    ? labels.passwordTooShort
                     : null,
               ),
               const SizedBox(height: 24),
@@ -120,13 +146,13 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 onPressed: _isSubmitting ? null : _submit,
                 child: _isSubmitting
                     ? const CircularProgressIndicator()
-                    : const Text('Register'),
+                    : Text(labels.createAccount),
               ),
               const SizedBox(height: 12),
               GoogleButton(onPressed: _googleSignIn, loading: _isSubmitting),
               TextButton(
                 onPressed: () => context.goNamed('login'),
-                child: const Text('Already have an account? Sign in'),
+                child: Text(labels.haveAccount),
               ),
             ],
           ),
@@ -134,6 +160,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     );
   }
 
-  String? _required(String? value) =>
-      value == null || value.trim().isEmpty ? 'This field is required.' : null;
+  String? _required(String? value, String message) =>
+      value == null || value.trim().isEmpty ? message : null;
 }

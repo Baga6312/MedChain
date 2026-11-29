@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../auth/presentation/session_provider.dart';
-import '../../dashboard/data/dashboard_repository.dart';
-import '../../../shared/network/api_client.dart';
-import '../../../shared/theme/theme_provider.dart';
-import '../../../shared/config/api_config.dart';
+import 'package:medchain_mobile/l10n/generated/app_localizations.dart';
+import 'package:medchain_mobile/src/features/auth/presentation/session_provider.dart';
+import 'package:medchain_mobile/src/features/dashboard/data/dashboard_repository.dart';
+import 'package:medchain_mobile/src/shared/network/api_client.dart';
+import 'package:medchain_mobile/src/shared/theme/theme_provider.dart';
+import 'package:medchain_mobile/src/shared/config/api_config.dart';
 
 final dashboardRepositoryProvider = Provider<DashboardRepository>(
   (ref) => DashboardRepository(ref.watch(apiClientProvider)),
@@ -57,13 +58,13 @@ class _HomePageState extends ConsumerState<HomePage> {
       ref.invalidate(episodesProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Treatment updated.')),
+          SnackBar(content: Text(AppLocalizations.of(context)!.updated)),
         );
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Unable to update treatment.')),
+          SnackBar(content: Text(AppLocalizations.of(context)!.error)),
         );
       }
     }
@@ -71,18 +72,19 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final labels = AppLocalizations.of(context)!;
     final user = ref.watch(sessionProvider).valueOrNull;
     final episodes = ref.watch(episodesProvider);
     final isDoctor = user?.role == 'doctor';
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isDoctor ? 'Doctor space' : 'Patient space'),
+        title: Text(isDoctor ? labels.doctorSpace : labels.patientSpace),
         actions: [
           IconButton(
             tooltip: Theme.of(context).brightness == Brightness.dark
-                ? 'Use light theme'
-                : 'Use dark theme',
+                ? labels.lightTheme
+                : labels.darkTheme,
             onPressed: () => ref.read(themeModeProvider.notifier).toggle(),
             icon: Icon(
               Theme.of(context).brightness == Brightness.dark
@@ -91,7 +93,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
           ),
           IconButton(
-            tooltip: 'Sign out',
+            tooltip: labels.signOut,
             onPressed: () => ref.read(sessionProvider.notifier).logout(),
             icon: const Icon(Icons.logout),
           ),
@@ -108,21 +110,37 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
             ListTile(
               leading: const Icon(Icons.medical_information_outlined),
-              title: Text(isDoctor ? 'My patients' : 'My treatments'),
+              title: Text(isDoctor ? labels.doctors : labels.treatments),
               selected: true,
               onTap: () => Navigator.pop(context),
             ),
+            for (final entry in [
+              (Icons.favorite_outline, labels.treatments, '/home/treatments'),
+              (Icons.description_outlined, labels.records, '/home/records'),
+              (Icons.calendar_month_outlined, labels.appointments, '/appointments'),
+              (Icons.notifications_outlined, labels.notifications, '/notifications'),
+              (Icons.settings_outlined, labels.settings, '/settings'),
+              (Icons.admin_panel_settings_outlined, labels.admin, '/admin'),
+            ])
+              ListTile(
+                leading: Icon(entry.$1),
+                title: Text(entry.$2),
+                onTap: () {
+                  Navigator.pop(context);
+                  context.go(entry.$3);
+                },
+              ),
             ListTile(
               leading: const Icon(Icons.person_outline),
-              title: const Text('My profile'),
+              title: Text(labels.profile),
               onTap: () {
                 Navigator.pop(context);
-                context.pushNamed('profile');
+                context.go('/profile');
               },
             ),
             ListTile(
               leading: const Icon(Icons.logout),
-              title: const Text('Sign out'),
+              title: Text(labels.signOut),
               onTap: () => ref.read(sessionProvider.notifier).logout(),
             ),
           ],
@@ -137,7 +155,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  'Unable to load treatments. Pull to retry.',
+                  '${labels.networkError} ${labels.retry}',
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
@@ -145,9 +163,9 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
           data: (items) => items.isEmpty
               ? ListView(
-                  children: const [
-                    SizedBox(height: 180),
-                    Center(child: Text('No treatments associated yet.')),
+                  children: [
+                    const SizedBox(height: 180),
+                    Center(child: Text(labels.empty)),
                   ],
                 )
               : ListView(
@@ -382,6 +400,41 @@ class _TimelineDetails extends StatelessWidget {
                   ),
                 ),
               ),
+            const SizedBox(height: 8),
+            ExpansionTile(
+              leading: Icon(
+                _integrityIcon(data.integrity.status),
+                color: _integrityColor(context, data.integrity.status),
+              ),
+              title: Text(
+                'Integrity: ${_integrityLabel(data.integrity.status)}',
+              ),
+              children: [
+                for (final chain in data.integrity.chains)
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                    title: Text(chain.label.isEmpty ? chain.name : chain.label),
+                    subtitle: Text(
+                      '${chain.blockCount} block(s)'
+                      '${chain.anchor == null ? ' - not anchored' : ' - anchor ${_shortHash(chain.anchor!.txHash)}'}',
+                    ),
+                  ),
+                for (final error in [...data.integrity.errors, ...data.integrity.chains.expand((chain) => chain.errors)])
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    child: Text(
+                      error,
+                      style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    ),
+                  ),
+                if (data.integrity.errors.isEmpty &&
+                    data.integrity.chains.every((chain) => chain.errors.isEmpty))
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Text('No integrity errors reported.'),
+                  ),
+              ],
+            ),
           ],
         );
       },
@@ -436,3 +489,25 @@ class _PhaseNode extends StatelessWidget {
     );
   }
 }
+
+IconData _integrityIcon(String status) {
+  if (status == 'verified') return Icons.verified;
+  if (status == 'unavailable') return Icons.help_outline;
+  return Icons.hourglass_top;
+}
+
+Color _integrityColor(BuildContext context, String status) {
+  if (status == 'verified') return Colors.green;
+  if (status == 'unavailable') return Theme.of(context).colorScheme.outline;
+  return Theme.of(context).colorScheme.tertiary;
+}
+
+String _integrityLabel(String status) {
+  if (status == 'verified') return 'Verified';
+  if (status == 'unavailable') return 'Verification unavailable';
+  return 'Pending';
+}
+
+// Hashes are long; show only enough characters to identify an anchor.
+String _shortHash(String value) =>
+    value.length > 14 ? '${value.substring(0, 8)}...${value.substring(value.length - 6)}' : value;
