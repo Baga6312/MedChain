@@ -82,9 +82,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   Future<void> _googleSignIn() async {
     if (FirebaseService.isAvailable) {
       try {
-        await FirebaseAuthService().signInWithGoogle(
-          serverClientId: const String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID'),
-        );
+        await FirebaseAuthService().signInWithGoogle();
       } catch (error) {
         if (!mounted) return;
         await showAuthError(context, firebaseErrorMessage(error));

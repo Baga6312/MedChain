@@ -2,41 +2,41 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
 // Firebase project values are supplied by --dart-define for deployment. The
-// defaults are a real Android project already configured on this machine, so
-// the app can run and be verified without extra setup. Firebase web config
-// values are public identifiers, not secrets.
+// defaults match android/app/google-services.json (registered Android app for
+// com.example.medchain_mobile), so the app builds and runs without extra setup.
+// Firebase web config values are public identifiers, not secrets.
 class DefaultFirebaseOptions {
   static const _apiKey = String.fromEnvironment(
     'FIREBASE_API_KEY',
-    defaultValue: 'AIzaSyCFG5w3on7QzUetER_qqYSVYLzHEh0xlc8',
+    defaultValue: 'AIzaSyAtcRr52kiFwTp6QHNegFKFd_tVvjbCvv0',
   );
   static const _appId = String.fromEnvironment(
     'FIREBASE_APP_ID',
-    defaultValue: '1:715655181180:android:dac5226145b1c5789a6af9',
+    defaultValue: '1:375196121791:android:d74cbc5da1ab170800e40a',
   );
   static const _iosAppId = String.fromEnvironment(
     'FIREBASE_IOS_APP_ID',
-    defaultValue: '1:715655181180:ios:14bc4969bc9f169f9a6af9',
+    defaultValue: '',
   );
   static const _messagingSenderId = String.fromEnvironment(
     'FIREBASE_MESSAGING_SENDER_ID',
-    defaultValue: '715655181180',
+    defaultValue: '375196121791',
   );
   static const _projectId = String.fromEnvironment(
     'FIREBASE_PROJECT_ID',
-    defaultValue: 'social-media-app-d4bb0',
+    defaultValue: 'savesafe-wallet',
   );
   static const _storageBucket = String.fromEnvironment(
     'FIREBASE_STORAGE_BUCKET',
-    defaultValue: 'social-media-app-d4bb0.firebasestorage.app',
+    defaultValue: 'savesafe-wallet.firebasestorage.app',
   );
   static const _authDomain = String.fromEnvironment(
     'FIREBASE_AUTH_DOMAIN',
-    defaultValue: 'social-media-app-d4bb0.firebaseapp.com',
+    defaultValue: 'savesafe-wallet.firebaseapp.com',
   );
   static const _measurementId = String.fromEnvironment(
     'FIREBASE_MEASUREMENT_ID',
-    defaultValue: 'G-LNL7XZKHHY',
+    defaultValue: 'G-ZR9RT9BKX3',
   );
 
   static bool get isConfigured => _apiKey.isNotEmpty &&
@@ -60,7 +60,7 @@ class DefaultFirebaseOptions {
     projectId: _projectId,
     storageBucket: _storageBucket,
     authDomain: _authDomain,
-    iosBundleId: 'com.example.socialMediaApp',
+    iosBundleId: 'com.example.medchain_mobile',
   );
 
   static const web = FirebaseOptions(

@@ -37,6 +37,21 @@ void main() {
     expect(options, contains("'$projectId'"));
   });
 
+  test('Google Sign-In web client ID is in Android config and Dart defaults', () {
+    final config = jsonDecode(
+      File('android/app/google-services.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    final client = (config['client'] as List).first as Map<String, dynamic>;
+    final oauth = client['oauth_client'] as List;
+    final web = oauth.firstWhere((item) => item['client_type'] == 3)
+        as Map<String, dynamic>;
+    final clientId = web['client_id'] as String;
+    expect(clientId, endsWith('.apps.googleusercontent.com'));
+    final source = File('lib/src/shared/services/firebase_service.dart')
+        .readAsStringSync();
+    expect(source, contains(clientId));
+  });
+
   test('all ARB catalogs have the same keys and translated values', () {
     final catalogs = <String, Map<String, dynamic>>{};
     for (final code in ['en', 'fr', 'ar']) {

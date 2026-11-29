@@ -59,7 +59,11 @@ class AuthRepository {
   }
 
   Future<AuthUser> loginWithGoogle() async {
-    final serverClientId = const String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
+    final serverClientId = const String.fromEnvironment(
+      'GOOGLE_SERVER_CLIENT_ID',
+      defaultValue:
+          '375196121791-2ushk66d3d9rkakj0ei0jtf6vn57d27e.apps.googleusercontent.com',
+    );
     debugPrint(
       'MedChain Google OAuth: starting; '
       'server client configured=${serverClientId.isNotEmpty}, '

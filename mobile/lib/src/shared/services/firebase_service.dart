@@ -45,7 +45,15 @@ class FirebaseAuthService {
   // Google signs in on the device first, then the Google credential is
   // exchanged for a Firebase session; no password is created or stored.
   Future<UserCredential> signInWithGoogle({String? serverClientId}) async {
-    final account = await GoogleSignIn(serverClientId: serverClientId).signIn();
+    // Web client ID registered in the Firebase project; required for Android.
+    const defaultServerClientId = String.fromEnvironment(
+      'GOOGLE_SERVER_CLIENT_ID',
+      defaultValue:
+          '375196121791-2ushk66d3d9rkakj0ei0jtf6vn57d27e.apps.googleusercontent.com',
+    );
+    final account =
+        await GoogleSignIn(serverClientId: serverClientId ?? defaultServerClientId)
+            .signIn();
     if (account == null) {
       throw FirebaseAuthException(
         code: 'google-sign-in-cancelled',

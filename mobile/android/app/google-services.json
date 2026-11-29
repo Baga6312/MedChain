@@ -1,26 +1,36 @@
 {
   "project_info": {
-    "project_number": "715655181180",
-    "project_id": "social-media-app-d4bb0",
-    "storage_bucket": "social-media-app-d4bb0.firebasestorage.app"
+    "project_number": "375196121791",
+    "project_id": "savesafe-wallet",
+    "storage_bucket": "savesafe-wallet.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:715655181180:android:dac5226145b1c5789a6af9",
+        "mobilesdk_app_id": "1:375196121791:android:d74cbc5da1ab170800e40a",
         "android_client_info": {
           "package_name": "com.example.medchain_mobile"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "375196121791-2ushk66d3d9rkakj0ei0jtf6vn57d27e.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyCFG5w3on7QzUetER_qqYSVYLzHEh0xlc8"
+          "current_key": "AIzaSyAtcRr52kiFwTp6QHNegFKFd_tVvjbCvv0"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "375196121791-2ushk66d3d9rkakj0ei0jtf6vn57d27e.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
