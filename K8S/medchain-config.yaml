@@ -5,7 +5,7 @@ metadata:
   name: medchain-config
 data:
   DJANGO_DEBUG: "0"
-  DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1,backend,10.0.2.2,192.168.100.37,10.142.228.246,9.205.157.240,medchain-gateway,frontend,postgres,redis,medchain.dev"
+  DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1,backend,10.0.2.2,192.168.100.37,10.142.228.246,9.205.157.240,medchain-gateway,frontend,postgres,redis,medchain.dev,admin.medchain.dev"
   DB_NAME: "medchain"
   DB_USER: "shops"
   DB_HOST: "postgres"
