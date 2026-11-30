@@ -20,9 +20,23 @@ data:
         Skip_Long_Lines   On
         Refresh_Interval  5
 
+    [INPUT]
+        Name              tail
+        Path              /var/log/containers/ingress-nginx-controller-*_ingress-nginx_*.log
+        multiline.parser  docker, cri
+        Tag               nginx.*
+        Mem_Buf_Limit     20MB
+        Skip_Long_Lines   On
+        Refresh_Interval  5
+
     [FILTER]
         Name          modify
         Match         medchain.*
+        Add           environment ${LOG_ENVIRONMENT}
+
+    [FILTER]
+        Name          modify
+        Match         nginx.*
         Add           environment ${LOG_ENVIRONMENT}
 
     [OUTPUT]
@@ -31,6 +45,17 @@ data:
         Host              ${ELASTICSEARCH_HOST}
         Port              ${ELASTICSEARCH_PORT}
         Index             medchain-logs
+        Logstash_Format   Off
+        Suppress_Type_Name On
+        Replace_Dots      On
+        Retry_Limit       False
+
+    [OUTPUT]
+        Name              es
+        Match             nginx.*
+        Host              ${ELASTICSEARCH_HOST}
+        Port              ${ELASTICSEARCH_PORT}
+        Index             nginx-logs
         Logstash_Format   Off
         Suppress_Type_Name On
         Replace_Dots      On
@@ -59,6 +84,8 @@ spec:
     metadata:
       labels:
         app: fluent-bit
+      annotations:
+        config-version: "2"
     spec:
       serviceAccountName: fluent-bit
       tolerations:
@@ -66,13 +93,6 @@ spec:
       containers:
         - name: fluent-bit
           image: fluent/fluent-bit:3.1
-          resources:
-            requests:
-              memory: "768Mi"
-              cpu: "100m"
-            limits:
-              memory: "1536Mi"
-              cpu: "1000m"
           imagePullPolicy: IfNotPresent
           resources:
             requests:
@@ -80,7 +100,7 @@ spec:
               memory: 64Mi
             limits:
               cpu: 200m
-              memory: 128Mi
+              memory: 256Mi
           env:
             - name: LOG_ENVIRONMENT
               valueFrom:
