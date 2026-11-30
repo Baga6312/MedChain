@@ -16,6 +16,8 @@ RUN addgroup --system django \
 # Copy application files with correct ownership
 COPY --chown=django:django . .
 
+RUN LOG_FILE_PATH=/tmp/build.jsonl DJANGO_SECRET_KEY=x DJANGO_DEBUG=0 DJANGO_ALLOWED_HOSTS=x REDIS_URL=x MEDIA_URL=/media/ MEDIA_ROOT=/app/media STORAGE_BACKEND=django.core.files.storage.FileSystemStorage DB_NAME=x DB_USER=x DB_PASSWORD=x DB_HOST=x DB_PORT=5432 python manage.py collectstatic --noinput
+
 # Create media directory and assign ownership
 RUN mkdir -p /app/media/avatars /app/logs \
     && chown -R django:django /app/media /app/logs \

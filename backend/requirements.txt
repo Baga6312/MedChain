@@ -21,3 +21,4 @@ cryptography
 web3>=7
 django-storages
 boto3
+whitenoise
