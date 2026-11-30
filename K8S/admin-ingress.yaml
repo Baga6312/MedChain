@@ -1,0 +1,23 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: admin-ts
+  namespace: medchain
+  annotations:
+    nginx.ingress.kubernetes.io/whitelist-source-range: "100.64.0.0/10"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [admin.medchain.dev]
+      secretName: wildcard-medchain-dev
+  rules:
+    - host: admin.medchain.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port:
+                  number: 8000
