@@ -169,6 +169,8 @@ USE_TZ = True
 
 STATIC_URL = os.environ.get("STATIC_URL", "/static/")
 STATIC_ROOT = BASE_DIR / "staticfiles"
+CSRF_TRUSTED_ORIGINS = ["https://admin.medchain.dev"]
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 MEDIA_URL = os.environ["MEDIA_URL"]
 MEDIA_ROOT = os.environ["MEDIA_ROOT"]
 STORAGES = {
