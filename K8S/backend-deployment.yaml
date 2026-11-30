@@ -35,6 +35,7 @@ spec:
       containers:
         - name: backend
           image: r1bit99/medchain-backend:latest
+          imagePullPolicy: Always
           imagePullPolicy: IfNotPresent
           command:
             - sh
