@@ -1,0 +1,31 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+  <h1>Confirm permanent demo episode purge</h1>
+  <div class="errornote">
+    This permanently deletes the selected treatment episodes, phases, events, and their local blocks, anchors, and encryption keys.
+    Any transaction already written to a public blockchain cannot be erased.
+  </div>
+
+  <ul>
+    {% for episode in episodes %}
+      <li>#{{ episode.pk }} — {{ episode.patient.name }} / {{ episode.doctor.name }} ({{ episode.get_status_display }})</li>
+    {% endfor %}
+  </ul>
+
+  <form method="post" action="{{ changelist_url }}">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="purge_demo_treatment_episodes">
+    {% for episode_id in selected_ids %}
+      <input type="hidden" name="_selected_action" value="{{ episode_id }}">
+    {% endfor %}
+    <p>
+      <label>
+        <input type="checkbox" name="confirm_purge" value="yes" required>
+        I understand this irreversible purge is only for disposable demo data.
+      </label>
+    </p>
+    <button type="submit" class="deletelink">Permanently purge selected episodes</button>
+    <a href="{{ changelist_url }}">Cancel</a>
+  </form>
+{% endblock %}

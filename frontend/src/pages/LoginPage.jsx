@@ -13,8 +13,7 @@ export default function LoginPage() {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  if (isAuthed && user) return <Navigate to={user.role === 'admin' || user.is_staff ? '/admin' : '/dashboard'} replace />;
-
+  if (isAuthed && user) return <Navigate to="/dashboard" replace />;
   async function submit(e) {
     e.preventDefault();
     setBusy(true);

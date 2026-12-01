@@ -30,6 +30,13 @@ const eventLabels = {
   note: 'Note',
 };
 
+const outcomeLabels = {
+  recovered: 'Rétabli',
+  recovering: 'En amélioration',
+  no_improvement: 'Aucune amélioration',
+  worsening: 'Aggravation',
+};
+
 const integrityLabels = {
   verified: 'Enregistrement vérifié',
   pending: 'Vérification en attente',
@@ -47,7 +54,7 @@ export default function RoleDashboard() {
   const [expandedEpisode, setExpandedEpisode] = useState(null);
   const [selectedPhase, setSelectedPhase] = useState({});
   const [phaseData, setPhaseData] = useState({ name: '', summary: '' });
-  const [eventData, setEventData] = useState({ title: '', description: '', result: '', event_type: 'note', treatment_phase: '' });
+  const [eventData, setEventData] = useState({ title: '', description: '', result: '', outcome: '', event_type: 'note', treatment_phase: '' });
   const [integrity, setIntegrity] = useState({});
   const [integrityEpisode, setIntegrityEpisode] = useState(null);
 
@@ -143,7 +150,7 @@ export default function RoleDashboard() {
           json: { ...eventData, treatment_phase: eventData.treatment_phase || null },
         });
         notify('Événement ajouté.');
-        setEventData({ title: '', description: '', result: '', event_type: 'note', treatment_phase: '' });
+        setEventData({ title: '', description: '', result: '', outcome: '', event_type: 'note', treatment_phase: '' });
         const timeline = await request(`/treatment-episodes/${episodeId}/timeline/`);
         setTimelines((value) => ({ ...value, [episodeId]: timeline }));
         setIntegrity((value) => ({ ...value, [episodeId]: timeline.integrity }));
@@ -305,6 +312,7 @@ export default function RoleDashboard() {
                               <div className="timeline-event" key={item.event_id}>
                                 <strong>{eventLabels[item.event_type] || item.event_type}: {item.title}</strong>
                                 <p>{item.description}</p>
+                                {item.outcome && <small>Évolution : {outcomeLabels[item.outcome] || item.outcome}</small>}
                                 {item.result && <small>Résultat : {item.result}</small>}
                               </div>
                             )) : <p className="timeline-empty">Aucun événement pour cette étape.</p>}
@@ -323,10 +331,23 @@ export default function RoleDashboard() {
                   )}
                   <form className="timeline-form" onSubmit={(event) => createEvent(event, episode.id)}>
                     <strong>{user.role === 'doctor' ? 'Ajouter un événement clinique' : 'Ajouter une note ou un résultat'}</strong>
-                    <select value={eventData.event_type} onChange={(event) => setEventData((value) => ({ ...value, event_type: event.target.value }))}>
+                    <select value={eventData.event_type} onChange={(event) => setEventData((value) => ({ ...value, event_type: event.target.value, outcome: '' }))}>
                       {user.role === 'patient' ? <><option value="note">Note</option><option value="result">Résultat</option></> : Object.entries(eventLabels).filter(([key]) => !['phase_failed', 'phase_completed'].includes(key)).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
                     </select>
                     {timelines[episode.id].phases.length > 0 && <select value={eventData.treatment_phase} onChange={(event) => setEventData((value) => ({ ...value, treatment_phase: event.target.value }))}><option value="">Phase (optionnel)</option>{timelines[episode.id].phases.map((phase) => <option key={phase.id} value={phase.id}>{phase.sequence_number}. {phase.name}</option>)}</select>}
+                    {eventData.event_type === 'result' && (
+                      <select
+                        aria-label="Évolution clinique"
+                        required
+                        value={eventData.outcome}
+                        onChange={(event) => setEventData((value) => ({ ...value, outcome: event.target.value }))}
+                      >
+                        <option value="">Choisir une évolution</option>
+                        {Object.entries(outcomeLabels).map(([value, label]) => (
+                          <option key={value} value={value}>{label}</option>
+                        ))}
+                      </select>
+                    )}
                     <input required placeholder="Titre" value={eventData.title} onChange={(event) => setEventData((value) => ({ ...value, title: event.target.value }))} />
                     <input required placeholder="Description" value={eventData.description} onChange={(event) => setEventData((value) => ({ ...value, description: event.target.value }))} />
                     <input placeholder="Résultat (optionnel)" value={eventData.result} onChange={(event) => setEventData((value) => ({ ...value, result: event.target.value }))} />

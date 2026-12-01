@@ -5,7 +5,6 @@ import ResourcePage from './pages/ResourcePage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import OAuthCallbackPage from './pages/OAuthCallbackPage';
-import AdminDashboard from './pages/AdminDashboard';
 import RoleDashboard from './pages/RoleDashboard';
 import HomePage from './pages/HomePage';
 import SettingsPage from './pages/SettingsPage';
@@ -27,7 +26,7 @@ export default function App() {
             <Route element={<AppShell />}>
               <Route path="/dashboard" element={<RoleDashboard />} />
               <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/admin" element={<AdminDashboard />} />
+              
               <Route path="/:resource" element={<ResourcePage />} />
             </Route>
           </Route>

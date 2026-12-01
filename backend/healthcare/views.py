@@ -1,11 +1,11 @@
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 from requests.exceptions import ConnectionError as RequestsConnectionError
 from requests.exceptions import Timeout
 from rest_framework import permissions, status, viewsets
-from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from .blockchain import anchoring, chain
 from .generics.mixins import StrictCrudMixin
@@ -41,6 +41,10 @@ def _is_admin(user):
     )
 
 
+def _role(user):
+    return getattr(getattr(user, "profile", None), "role", None)
+
+
 class RoleFilteredMixin:
     def _admin_only_write(self):
         if not _is_admin(self.request.user):
@@ -72,13 +76,6 @@ class RoleFilteredMixin:
         if denied:
             return denied
         return super().destroy(request, *args, **kwargs)
-
-    def get_queryset(self):
-        queryset = super().get_queryset()
-        user = self.request.user
-        if _is_admin(user):
-            return queryset
-        return queryset.none()
 
 
 class DoctorViewSet(RoleFilteredMixin, StrictCrudMixin, viewsets.ModelViewSet):
@@ -218,23 +215,41 @@ class TreatmentEpisodeViewSet(RoleFilteredMixin, StrictCrudMixin, viewsets.Model
         return Response(_episode_data([self.get_object()])[0])
 
     def create(self, request, *args, **kwargs):
-        if getattr(request.user, "profile", None).role != UserProfile.Role.PATIENT:
+        if _role(request.user) != UserProfile.Role.PATIENT:
             return _bad("Only patients can request a treatment.")
         patient = Patient.objects.filter(user=request.user).first()
         doctor = Doctor.objects.filter(pk=request.data.get("doctor")).first()
         if not patient or not doctor:
             return _bad("A valid patient and doctor are required.")
-        episode = TreatmentEpisode.objects.create(
+        open_episodes = TreatmentEpisode.objects.filter(
             patient=patient,
             doctor=doctor,
-            reason=str(request.data.get("reason", "")).strip(),
-            notes=str(request.data.get("notes", "")).strip(),
+            status__in=(TreatmentEpisode.Status.REQUESTED, TreatmentEpisode.Status.ACTIVE),
         )
+        conflict = Response(
+            {"detail": "Une demande ou un traitement est déjà ouvert avec ce médecin."},
+            status=status.HTTP_409_CONFLICT,
+        )
+        if open_episodes.exists():
+            return conflict
+
+        try:
+            with transaction.atomic():
+                episode = TreatmentEpisode.objects.create(
+                    patient=patient,
+                    doctor=doctor,
+                    reason=str(request.data.get("reason", "")).strip(),
+                    notes=str(request.data.get("notes", "")).strip(),
+                )
+        except IntegrityError:
+            if open_episodes.exists():
+                return conflict
+            raise
         return Response(_episode_data([episode])[0], status=status.HTTP_201_CREATED)
 
     def partial_update(self, request, *args, **kwargs):
         episode = self.get_object()
-        role = getattr(request.user, "profile", None).role
+        role = _role(request.user)
         new_status = request.data.get("status")
         if new_status not in {
             TreatmentEpisode.Status.ACTIVE,
@@ -374,136 +389,146 @@ def _integrity_data(episode):
     }
 
 
-@api_view(["GET"])
-@permission_classes([permissions.IsAuthenticated])
-def treatment_timeline(request, episode_id):
-    episode = _timeline_episode(request.user, episode_id)
-    if episode is None:
-        return Response({"detail": "Treatment episode not found."}, status=status.HTTP_404_NOT_FOUND)
-    phases = episode.phases.all()
-    events = episode.events.select_related("author").all()
-    return Response({
-        "treatment_episode": episode.id,
-        "phases": [_phase_data(phase) for phase in phases],
-        "events": [_event_data(event) for event in events],
-        "integrity": _integrity_data(episode),
-    })
+class TreatmentTimelineView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, episode_id):
+        episode = _timeline_episode(request.user, episode_id)
+        if episode is None:
+            return Response({"detail": "Treatment episode not found."}, status=status.HTTP_404_NOT_FOUND)
+        phases = episode.phases.all()
+        events = episode.events.select_related("author").all()
+        return Response({
+            "treatment_episode": episode.id,
+            "phases": [_phase_data(phase) for phase in phases],
+            "events": [_event_data(event) for event in events],
+            "integrity": _integrity_data(episode),
+        })
 
 
-@api_view(["GET"])
-@permission_classes([permissions.IsAuthenticated])
-def treatment_integrity(request, episode_id):
-    episode = _timeline_episode(request.user, episode_id)
-    if episode is None:
-        return Response({"detail": "Treatment episode not found."}, status=status.HTTP_404_NOT_FOUND)
+class TreatmentIntegrityView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
 
-    return Response(_integrity_data(episode))
+    def get(self, request, episode_id):
+        episode = _timeline_episode(request.user, episode_id)
+        if episode is None:
+            return Response({"detail": "Treatment episode not found."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(_integrity_data(episode))
 
 
-@api_view(["POST"])
-@permission_classes([permissions.IsAuthenticated])
-def treatment_phase_list(request, episode_id):
-    episode = _timeline_episode(request.user, episode_id)
-    if episode is None:
-        return Response({"detail": "Treatment episode not found."}, status=status.HTTP_404_NOT_FOUND)
-    if not _is_admin(request.user) and getattr(getattr(request.user, "profile", None), "role", None) != UserProfile.Role.DOCTOR:
-        return Response({"detail": "Only doctors can create treatment phases."}, status=status.HTTP_403_FORBIDDEN)
+class TreatmentPhaseListView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
 
-    next_sequence = (episode.phases.order_by("-sequence_number").values_list("sequence_number", flat=True).first() or 0) + 1
-    serializer = TreatmentPhaseSerializer(data=request.data)
-    serializer.is_valid(raise_exception=True)
-    phase = serializer.save(treatment_episode=episode, sequence_number=next_sequence)
-    return Response(_phase_data(phase), status=status.HTTP_201_CREATED)
+    def post(self, request, episode_id):
+        episode = _timeline_episode(request.user, episode_id)
+        if episode is None:
+            return Response({"detail": "Treatment episode not found."}, status=status.HTTP_404_NOT_FOUND)
+        if not _is_admin(request.user) and _role(request.user) != UserProfile.Role.DOCTOR:
+            return Response({"detail": "Only doctors can create treatment phases."}, status=status.HTTP_403_FORBIDDEN)
 
-@api_view(["PATCH"])
-@permission_classes([permissions.IsAuthenticated])
-def treatment_phase_detail(request, episode_id, phase_id):
-    episode = _timeline_episode(request.user, episode_id)
-    if episode is None:
-        return Response({"detail": "Treatment episode not found."}, status=status.HTTP_404_NOT_FOUND)
-    if not _is_admin(request.user) and getattr(getattr(request.user, "profile", None), "role", None) != UserProfile.Role.DOCTOR:
-        return Response({"detail": "Only doctors can update treatment phases."}, status=status.HTTP_403_FORBIDDEN)
-    phase = episode.phases.filter(pk=phase_id).first()
-    if phase is None:
-        return Response({"detail": "Treatment phase not found."}, status=status.HTTP_404_NOT_FOUND)
+        next_sequence = (
+            episode.phases.order_by("-sequence_number")
+            .values_list("sequence_number", flat=True)
+            .first() or 0
+        ) + 1
+        serializer = TreatmentPhaseSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        phase = serializer.save(treatment_episode=episode, sequence_number=next_sequence)
+        return Response(_phase_data(phase), status=status.HTTP_201_CREATED)
 
-    serializer = TreatmentPhaseSerializer(phase, data=request.data, partial=True)
-    serializer.is_valid(raise_exception=True)
-    old_status = phase.status
-    new_status = serializer.validated_data.get("status", phase.status)
-    failure_reason = serializer.validated_data.get("failure_reason", phase.failure_reason)
-    if new_status == TreatmentPhase.Status.FAILED and not failure_reason.strip():
-        return Response(
-            {"failure_reason": "A reason is required when a phase fails."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-    now = timezone.now()
-    with transaction.atomic():
-        phase = serializer.save(
-            started_at=now if new_status == TreatmentPhase.Status.ACTIVE and phase.started_at is None else phase.started_at,
-            completed_at=now if new_status in {TreatmentPhase.Status.COMPLETED, TreatmentPhase.Status.FAILED} else phase.completed_at,
-        )
-        if new_status != old_status and new_status in {
-            TreatmentPhase.Status.FAILED,
-            TreatmentPhase.Status.COMPLETED,
-        }:
-            failed = new_status == TreatmentPhase.Status.FAILED
-            TreatmentEvent.objects.create(
-                treatment_episode=episode,
-                treatment_phase=phase,
-                author=request.user,
-                event_type=(
-                    TreatmentEvent.EventType.PHASE_FAILED
-                    if failed
-                    else TreatmentEvent.EventType.PHASE_COMPLETED
-                ),
-                title=f"Phase {'failed' if failed else 'completed'}: {phase.name}",
-                description=(phase.failure_reason if failed else phase.summary) or "-",
+
+class TreatmentPhaseDetailView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def patch(self, request, episode_id, phase_id):
+        episode = _timeline_episode(request.user, episode_id)
+        if episode is None:
+            return Response({"detail": "Treatment episode not found."}, status=status.HTTP_404_NOT_FOUND)
+        if not _is_admin(request.user) and _role(request.user) != UserProfile.Role.DOCTOR:
+            return Response({"detail": "Only doctors can update treatment phases."}, status=status.HTTP_403_FORBIDDEN)
+        phase = episode.phases.filter(pk=phase_id).first()
+        if phase is None:
+            return Response({"detail": "Treatment phase not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = TreatmentPhaseSerializer(phase, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        old_status = phase.status
+        new_status = serializer.validated_data.get("status", phase.status)
+        failure_reason = serializer.validated_data.get("failure_reason", phase.failure_reason)
+        if new_status == TreatmentPhase.Status.FAILED and not failure_reason.strip():
+            return Response(
+                {"failure_reason": "A reason is required when a phase fails."},
+                status=status.HTTP_400_BAD_REQUEST,
             )
-    return Response(_phase_data(phase))
+        now = timezone.now()
+        with transaction.atomic():
+            phase = serializer.save(
+                started_at=now if new_status == TreatmentPhase.Status.ACTIVE and phase.started_at is None else phase.started_at,
+                completed_at=now if new_status in {TreatmentPhase.Status.COMPLETED, TreatmentPhase.Status.FAILED} else phase.completed_at,
+            )
+            if new_status != old_status and new_status in {
+                TreatmentPhase.Status.FAILED,
+                TreatmentPhase.Status.COMPLETED,
+            }:
+                failed = new_status == TreatmentPhase.Status.FAILED
+                TreatmentEvent.objects.create(
+                    treatment_episode=episode,
+                    treatment_phase=phase,
+                    author=request.user,
+                    event_type=(
+                        TreatmentEvent.EventType.PHASE_FAILED
+                        if failed
+                        else TreatmentEvent.EventType.PHASE_COMPLETED
+                    ),
+                    title=f"Phase {'failed' if failed else 'completed'}: {phase.name}",
+                    description=(phase.failure_reason if failed else phase.summary) or "-",
+                )
+        return Response(_phase_data(phase))
 
-@api_view(["POST"])
-@permission_classes([permissions.IsAuthenticated])
-def treatment_event_list(request, episode_id):
-    episode = _timeline_episode(request.user, episode_id)
-    if episode is None:
-        return Response({"detail": "Treatment episode not found."}, status=status.HTTP_404_NOT_FOUND)
-    role = getattr(getattr(request.user, "profile", None), "role", None)
-    if not _is_admin(request.user) and role not in {UserProfile.Role.DOCTOR, UserProfile.Role.PATIENT}:
-        return Response({"detail": "Only patients and doctors can add timeline events."}, status=status.HTTP_403_FORBIDDEN)
 
-    serializer = TreatmentEventSerializer(data=request.data)
-    serializer.is_valid(raise_exception=True)
-    event_type = serializer.validated_data.get("event_type")
-    if event_type in {
-        TreatmentEvent.EventType.PHASE_FAILED,
-        TreatmentEvent.EventType.PHASE_COMPLETED,
-    }:
-        return Response(
-            {"detail": "This event type is system-generated."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-    if event_type == TreatmentEvent.EventType.RESULT and not serializer.validated_data.get("outcome"):
-        return Response(
-            {"outcome": "An outcome is required for result events."},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
+class TreatmentEventListView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
 
-    if role == UserProfile.Role.PATIENT and event_type not in {
-        TreatmentEvent.EventType.NOTE,
-        TreatmentEvent.EventType.RESULT,
-    }:
-        return Response(
-            {"detail": "Patients can only add notes or results."},
-            status=status.HTTP_403_FORBIDDEN,
-        )
-    phase = serializer.validated_data.get("treatment_phase")
-    if phase and phase.treatment_episode_id != episode.id:
-        return Response({"detail": "The phase must belong to this treatment episode."}, status=status.HTTP_400_BAD_REQUEST)
-    appointment = serializer.validated_data.get("appointment")
-    if appointment and appointment.treatment_episode_id != episode.id:
-        return Response({"detail": "The appointment must belong to this treatment episode."}, status=status.HTTP_400_BAD_REQUEST)
-    
-    with transaction.atomic():
-        event = serializer.save(treatment_episode=episode, author=request.user)
-    return Response(_event_data(event), status=status.HTTP_201_CREATED)
+    def post(self, request, episode_id):
+        episode = _timeline_episode(request.user, episode_id)
+        if episode is None:
+            return Response({"detail": "Treatment episode not found."}, status=status.HTTP_404_NOT_FOUND)
+        role = _role(request.user)
+        if not _is_admin(request.user) and role not in {UserProfile.Role.DOCTOR, UserProfile.Role.PATIENT}:
+            return Response({"detail": "Only patients and doctors can add timeline events."}, status=status.HTTP_403_FORBIDDEN)
+
+        serializer = TreatmentEventSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        event_type = serializer.validated_data.get("event_type")
+        if event_type in {
+            TreatmentEvent.EventType.PHASE_FAILED,
+            TreatmentEvent.EventType.PHASE_COMPLETED,
+        }:
+            return Response(
+                {"detail": "This event type is system-generated."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if event_type == TreatmentEvent.EventType.RESULT and not serializer.validated_data.get("outcome"):
+            return Response(
+                {"outcome": "An outcome is required for result events."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if role == UserProfile.Role.PATIENT and event_type not in {
+            TreatmentEvent.EventType.NOTE,
+            TreatmentEvent.EventType.RESULT,
+        }:
+            return Response(
+                {"detail": "Patients can only add notes or results."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        phase = serializer.validated_data.get("treatment_phase")
+        if phase and phase.treatment_episode_id != episode.id:
+            return Response({"detail": "The phase must belong to this treatment episode."}, status=status.HTTP_400_BAD_REQUEST)
+        appointment = serializer.validated_data.get("appointment")
+        if appointment and appointment.treatment_episode_id != episode.id:
+            return Response({"detail": "The appointment must belong to this treatment episode."}, status=status.HTTP_400_BAD_REQUEST)
+
+        with transaction.atomic():
+            event = serializer.save(treatment_episode=episode, author=request.user)
+        return Response(_event_data(event), status=status.HTTP_201_CREATED)

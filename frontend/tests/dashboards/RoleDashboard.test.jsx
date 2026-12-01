@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi, test, expect, beforeEach } from 'vitest'
 import RoleDashboard from '../../src/pages/RoleDashboard'
@@ -47,6 +47,75 @@ test('submits a treatment request', async () => {
     method: 'POST', json: { doctor: 2, reason: 'Consultation' },
   }))
   expect(notify).toHaveBeenCalledWith('Demande de traitement envoyée.')
+})
+
+test('shows a clear error when the patient already has an open treatment with the doctor', async () => {
+  const conflict = 'Une demande ou un traitement est déjà ouvert avec ce médecin.'
+  request.mockImplementation((path, options) => {
+    if (path === '/treatment-episodes/') {
+      return options ? Promise.reject(new Error(conflict)) : Promise.resolve([episode])
+    }
+    if (path === '/doctors/') return Promise.resolve([{ id: 2, name: 'Dr House', specialty: 'Cardiologie' }])
+    return Promise.resolve([])
+  })
+
+  render(<RoleDashboard />)
+  await screen.findByText('Dr House')
+  await userEvent.selectOptions(screen.getByRole('combobox'), '2')
+  await userEvent.type(screen.getByPlaceholderText('Motif'), 'Consultation')
+  await userEvent.click(screen.getByRole('button', { name: 'Envoyer la demande' }))
+
+  await waitFor(() => expect(notify).toHaveBeenCalledWith(conflict, 'danger'))
+})
+
+test('requires and submits an outcome for result events', async () => {
+  const doctorUser = { role: 'doctor', first_name: 'Dr', email: 'doctor@test.com' }
+  const timeline = {
+    integrity: { status: 'pending', errors: [], chains: [] },
+    phases: [{ id: 1, sequence_number: 1, name: 'phase 1', status: 'pending', summary: '', failure_reason: '' }],
+    events: [],
+  }
+  let savedEvent
+  useAuth.mockReturnValue({ user: doctorUser })
+  request.mockImplementation((path, options = {}) => {
+    if (path === '/treatment-episodes/') return Promise.resolve([episode])
+    if (path.endsWith('/events/') && options.method === 'POST') {
+      savedEvent = { ...options.json, event_id: 'event-1', treatment_phase: 1 }
+      return Promise.resolve(savedEvent)
+    }
+    if (path.endsWith('/timeline/')) {
+      return Promise.resolve({ ...timeline, events: savedEvent ? [savedEvent] : [] })
+    }
+    if (path.endsWith('/integrity/')) return Promise.resolve(timeline.integrity)
+    return Promise.resolve([])
+  })
+
+  render(<RoleDashboard />)
+  await userEvent.click(await screen.findByRole('button', { name: /Timeline/ }))
+  await screen.findByText('Ajouter un événement clinique')
+  await userEvent.selectOptions(screen.getAllByRole('combobox')[0], 'result')
+  await userEvent.selectOptions(screen.getAllByRole('combobox')[1], '1')
+
+  const outcome = screen.getByRole('combobox', { name: 'Évolution clinique' })
+  expect(outcome).toBeRequired()
+  await userEvent.selectOptions(outcome, 'recovering')
+  await userEvent.type(screen.getByPlaceholderText('Titre'), 'Resultat de demonstration')
+  await userEvent.type(screen.getByPlaceholderText('Description'), 'Description de demonstration')
+  const eventForm = screen.getByPlaceholderText('Description').closest('form')
+  await userEvent.click(within(eventForm).getByRole('button', { name: 'Ajouter' }))
+
+  await waitFor(() => expect(request).toHaveBeenCalledWith('/treatment-episodes/4/events/', {
+    method: 'POST',
+    json: {
+      title: 'Resultat de demonstration',
+      description: 'Description de demonstration',
+      result: '',
+      outcome: 'recovering',
+      event_type: 'result',
+      treatment_phase: '1',
+    },
+  }))
+  expect(await screen.findByText('Évolution : En amélioration')).toBeInTheDocument()
 })
 
 test('loads timeline details when a patient expands an episode', async () => {

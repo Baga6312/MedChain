@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertTriangle, Camera, Check, UserRound } from 'lucide-react';
 import { request } from '../../services/http';
 import { useAuth } from '../../context/AuthContext';
@@ -14,8 +14,21 @@ export default function ProfileSettings() {
     address: user.address || '',
     avatar: null,
   });
+  const [avatarPreview, setAvatarPreview] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const avatarSrc = avatarPreview || user.avatar_url;
+
+  useEffect(() => {
+    if (!avatarPreview) return undefined;
+    return () => URL.revokeObjectURL(avatarPreview);
+  }, [avatarPreview]);
+
+  function selectAvatar(event) {
+    const file = event.target.files[0] || null;
+    setValues((current) => ({ ...current, avatar: file }));
+    setAvatarPreview(file ? URL.createObjectURL(file) : null);
+  }
 
   async function submit(event) {
     event.preventDefault();
@@ -29,6 +42,7 @@ export default function ProfileSettings() {
       await request('/auth/profile/', { method: 'PATCH', formData });
       await refreshUser();
       setValues((current) => ({ ...current, avatar: null }));
+      setAvatarPreview(null);
       notify('Profil mis à jour.');
     } catch (requestError) {
       setError(requestError.message);
@@ -41,11 +55,11 @@ export default function ProfileSettings() {
     <section className="settings-card panel">
       <div className="settings-identity">
         <div className="settings-avatar">
-          {user.avatar_url ? <img src={user.avatar_url} alt="" /> : <UserRound size={32} />}
+          {avatarSrc ? <img src={avatarSrc} alt="" /> : <UserRound size={32} />}
           <label className="avatar-upload" title="Changer la photo">
             <Camera size={14} />
             <span className="sr-only">Changer la photo</span>
-            <input aria-label="Changer la photo" type="file" accept="image/*" onChange={(event) => setValues((current) => ({ ...current, avatar: event.target.files[0] || null }))} />
+            <input aria-label="Changer la photo" type="file" accept="image/*" onChange={selectAvatar} />
           </label>
         </div>
         <div><span className="eyebrow">Compte personnel</span><h2>{user.first_name || user.email}</h2><p>{user.role === 'doctor' ? 'Profil praticien' : user.role === 'admin' ? 'Profil administrateur' : 'Profil patient'}</p></div>

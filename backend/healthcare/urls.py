@@ -1,29 +1,18 @@
-
-
 from django.urls import path
 
-from .admin_views import (
-    audit_logs,
-    current_user,
-    dashboard,
-    force_logout,
-    security_alerts,
-    update_profile,
-    users,
-)
 from .auth.oauth import google_callback, google_login
-from .auth.views import google_mobile_login, login, register
+from .auth.views import CurrentUserView, GoogleMobileLoginView, LoginView, RegisterView, UpdateProfileView
 from .views import (
     AppointmentViewSet,
     DoctorViewSet,
     MedicalRecordViewSet,
     PatientViewSet,
     TreatmentEpisodeViewSet,
-    treatment_event_list,
-    treatment_phase_detail,
-    treatment_phase_list,
-    treatment_integrity,
-    treatment_timeline,
+    TreatmentEventListView,
+    TreatmentIntegrityView,
+    TreatmentPhaseDetailView,
+    TreatmentPhaseListView,
+    TreatmentTimelineView,
 )
 
 doctor_list = DoctorViewSet.as_view({
@@ -81,12 +70,12 @@ treatment_episode_detail = TreatmentEpisodeViewSet.as_view({
 })
 
 urlpatterns = [
-    path("auth/login/", login, name="login"),
-    path("auth/register/", register, name="register"),
-    path("auth/google/mobile/", google_mobile_login, name="google-mobile-login"),
-    path("auth/me/", current_user, name="current-user"),
-    path("auth/profile/", update_profile, name="update-profile"),
+    path("auth/login/", LoginView.as_view(), name="login"),
+    path("auth/register/", RegisterView.as_view(), name="register"),
+    path("auth/google/mobile/", GoogleMobileLoginView.as_view(), name="google-mobile-login"),
     path("auth/google/login/", google_login, name="google-login"),
+    path("auth/me/", CurrentUserView.as_view(), name="current-user"),
+    path("auth/profile/", UpdateProfileView.as_view(), name="update-profile"),
     path("auth/google/callback/", google_callback, name="google-callback"),
     path("appointments/", appointment_list, name="appointment-list"),
     path("appointments/<int:pk>/", appointment_detail, name="appointment-detail"),
@@ -104,32 +93,27 @@ urlpatterns = [
     ),
     path(
         "treatment-episodes/<int:episode_id>/timeline/",
-        treatment_timeline,
+        TreatmentTimelineView.as_view(),
         name="treatment-timeline",
     ),
     path(
         "treatment-episodes/<int:episode_id>/integrity/",
-        treatment_integrity,
+        TreatmentIntegrityView.as_view(),
         name="treatment-integrity",
     ),
     path(
         "treatment-episodes/<int:episode_id>/phases/",
-        treatment_phase_list,
+        TreatmentPhaseListView.as_view(),
         name="treatment-phase-list",
     ),
     path(
         "treatment-episodes/<int:episode_id>/phases/<int:phase_id>/",
-        treatment_phase_detail,
+        TreatmentPhaseDetailView.as_view(),
         name="treatment-phase-detail",
     ),
     path(
         "treatment-episodes/<int:episode_id>/events/",
-        treatment_event_list,
+        TreatmentEventListView.as_view(),
         name="treatment-event-list",
     ),
-    path("admin/dashboard/", dashboard, name="admin-dashboard"),
-    path("admin/users/", users, name="admin-users"),
-    path("admin/users/<int:user_id>/force-logout/", force_logout, name="admin-force-logout"),
-    path("admin/audit-logs/", audit_logs, name="admin-audit-logs"),
-    path("admin/security-alerts/", security_alerts, name="admin-security-alerts"),
 ]

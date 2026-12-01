@@ -1,61 +1,5 @@
 services:
 
-
-  chain:
-    image: ghcr.io/foundry-rs/foundry:latest
-    command: ["anvil --host 0.0.0.0 --port 8545 --chain-id 31337 --state /data/anvil-state.json"]
-    volumes:
-      - anvildata:/data
-    healthcheck:
-      test: ["CMD-SHELL", "cast block-number --rpc-url http://localhost:8545"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-
-
-  elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
-    environment:
-      discovery.type: single-node
-      xpack.security.enabled: "false"
-      ES_JAVA_OPTS: ${ELASTICSEARCH_JAVA_OPTS:--Xms512m -Xmx512m}
-    volumes:
-      - elasticsearchdata:/usr/share/elasticsearch/data
-    ports:
-      - "${ELASTICSEARCH_EXTERNAL_PORT}:${ELASTICSEARCH_PORT}"
-    healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:${ELASTICSEARCH_PORT}/_cluster/health || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 20
-
-  kibana:
-    image: docker.elastic.co/kibana/kibana:8.15.3
-    environment:
-      ELASTICSEARCH_HOSTS: http://${ELASTICSEARCH_HOST}:${ELASTICSEARCH_PORT}
-      SERVER_PORT: ${KIBANA_PORT}
-    depends_on:
-      elasticsearch:
-        condition: service_healthy
-    ports:
-      - "${KIBANA_EXTERNAL_PORT}:${KIBANA_PORT}"
-
-  fluent-bit:
-    image: fluent/fluent-bit:3.1
-    user: root
-    volumes:
-      - ./logging/fluent-bit/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
-      - ./logging/fluent-bit/parsers.conf:/fluent-bit/etc/parsers.conf:ro
-      - ./logs:/var/log/medchain:ro
-    depends_on:
-      elasticsearch:
-        condition: service_healthy
-    environment:
-      LOG_ENVIRONMENT: ${LOG_ENVIRONMENT:?LOG_ENVIRONMENT is required}
-      ELASTICSEARCH_HOST: ${ELASTICSEARCH_HOST:?ELASTICSEARCH_HOST is required}
-      ELASTICSEARCH_PORT: ${ELASTICSEARCH_PORT:?ELASTICSEARCH_PORT is required}
-
   redis:
     image: redis:7-alpine
     command: redis-server --appendonly yes
@@ -122,8 +66,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      chain:
-        condition: service_healthy
     ports:
       - "${BACKEND_PORT}:${BACKEND_PORT}"
     volumes:
@@ -134,12 +76,10 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
-      start_period: 120s
+      start_period: 60s
     command: >-
       sh -c "python manage.py migrate &&
       python manage.py seed &&
-      python manage.py recover_anchors &&
-      python manage.py test --noinput &&
       gunicorn config.wsgi:application --bind 0.0.0.0:${BACKEND_PORT} --worker-tmp-dir /dev/shm --access-logfile - --error-logfile -"
 
   frontend:
@@ -149,7 +89,7 @@ services:
     depends_on:
       backend:
         condition: service_healthy
-    # pas de "ports" : le frontend n'est accessible que via le gateway
+    # no "ports": the frontend is only reachable through the gateway
 
   gateway:
     image: nginx:alpine
@@ -172,5 +112,3 @@ volumes:
   pgdata:
   redisdata:
   media:
-  elasticsearchdata:
-  anvildata:

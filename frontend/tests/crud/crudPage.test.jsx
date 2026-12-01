@@ -3,17 +3,23 @@ import userEvent from '@testing-library/user-event'
 import { vi, test, expect, beforeEach } from 'vitest'
 import CrudPage from '../../src/components/crud/crudPage'
 import { api } from '../../src/services/resourceService'
+import { useAuth } from '../../src/context/AuthContext'
 
 vi.mock('../../src/services/resourceService', () => ({
   api: { list: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn() },
 }))
+vi.mock('../../src/context/AuthContext', () => ({ useAuth: vi.fn() }))
 
 const notify = vi.fn()
 const patient = { id: 1, name: 'Ali', birth_date: '2000-01-01', phone: '123' }
-const setup = (resource = 'patients') => render(<CrudPage resource={resource} notify={notify} />)
+const setup = (resource = 'patients', isAdmin = true) => {
+  useAuth.mockReturnValue({ isAdmin })
+  return render(<CrudPage resource={resource} notify={notify} />)
+}
 
 beforeEach(() => {
   vi.clearAllMocks()
+  useAuth.mockReturnValue({ isAdmin: true })
   api.list.mockResolvedValue([patient])
 })
 
@@ -34,6 +40,16 @@ test('shows the error when loading fails', async () => {
   api.list.mockRejectedValue(new Error('Serveur indisponible'))
   setup()
   expect(await screen.findByText(/Serveur indisponible/)).toBeInTheDocument()
+})
+
+test('hides create, edit, and delete actions from non-admin users', async () => {
+  setup('doctors', false)
+
+  await screen.findByText('Ali')
+
+  expect(screen.queryByRole('button', { name: /Ajouter/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Modifier' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Supprimer' })).not.toBeInTheDocument()
 })
 
 test('creates a record (nullable date is sent as null)', async () => {
