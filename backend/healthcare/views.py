@@ -412,7 +412,16 @@ def treatment_phase_list(request, episode_id):
     next_sequence = (episode.phases.order_by("-sequence_number").values_list("sequence_number", flat=True).first() or 0) + 1
     serializer = TreatmentPhaseSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
-    phase = serializer.save(treatment_episode=episode, sequence_number=next_sequence)
+    with transaction.atomic():
+        phase = serializer.save(treatment_episode=episode, sequence_number=next_sequence)
+        TreatmentEvent.objects.create(
+            treatment_episode=episode,
+            treatment_phase=phase,
+            author=request.user,
+            event_type=TreatmentEvent.EventType.PHASE_CREATED,
+            title=phase.name,
+            description=phase.summary or f"Phase {phase.name} was added to the treatment plan.",
+        )
     return Response(_phase_data(phase), status=status.HTTP_201_CREATED)
 
 @api_view(["PATCH"])
@@ -476,6 +485,7 @@ def treatment_event_list(request, episode_id):
     serializer.is_valid(raise_exception=True)
     event_type = serializer.validated_data.get("event_type")
     if event_type in {
+        TreatmentEvent.EventType.PHASE_CREATED,
         TreatmentEvent.EventType.PHASE_FAILED,
         TreatmentEvent.EventType.PHASE_COMPLETED,
     }:

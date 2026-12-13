@@ -1,8 +1,8 @@
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIRequestFactory, APITestCase, force_authenticate
 
-from ..models import Doctor, Patient, TreatmentEpisode, TreatmentEvent, TreatmentPhase, UserProfile
-from ..views import treatment_event_list, treatment_phase_detail
+from ..models import Block, Doctor, Patient, TreatmentEpisode, TreatmentEvent, TreatmentPhase, UserProfile
+from ..views import treatment_event_list, treatment_phase_detail, treatment_phase_list
 
 U = get_user_model()
 factory = APIRequestFactory()
@@ -49,9 +49,26 @@ class TreatmentEventRules(APITestCase):
         self.assertEqual(r.data["outcome"], "recovering")
 
     def test_system_events_cannot_be_forged(self):
-        for kind in ("phase_failed", "phase_completed"):
+        for kind in ("phase_created", "phase_failed", "phase_completed"):
             r = self.post_event(self.doc_user, event_type=kind, title="t", description="d")
             self.assertEqual(r.status_code, 400)
+
+    def test_creating_phase_records_it_on_the_ledger(self):
+        response = call(
+            treatment_phase_list,
+            self.doc_user,
+            {"name": "Follow-up", "summary": "Monitor response"},
+            episode_id=self.ep.id,
+        )
+
+        self.assertEqual(response.status_code, 201)
+        phase = TreatmentPhase.objects.get(pk=response.data["id"])
+        self.assertEqual(phase.status, TreatmentPhase.Status.PENDING)
+        event = TreatmentEvent.objects.get(treatment_phase=phase)
+        self.assertEqual(event.event_type, TreatmentEvent.EventType.PHASE_CREATED)
+        self.assertEqual(event.author, self.doc_user)
+        self.assertEqual(event.description, "Monitor response")
+        self.assertTrue(Block.objects.filter(event=event).exists())
 
     def test_failed_needs_reason_then_creates_event(self):
         self.assertEqual(self.patch_phase(status="failed").status_code, 400)

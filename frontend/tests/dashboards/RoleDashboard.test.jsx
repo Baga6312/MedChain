@@ -50,16 +50,36 @@ test('submits a treatment request', async () => {
 })
 
 test('loads timeline details when a patient expands an episode', async () => {
+  const phase = {
+    id: 7,
+    sequence_number: 1,
+    name: 'Treatment plan',
+    status: 'pending',
+    summary: '',
+    failure_reason: '',
+  }
+  const phaseCreatedEvent = {
+    event_id: 'phase-created-1',
+    treatment_phase: phase.id,
+    event_type: 'phase_created',
+    title: 'Treatment plan',
+    description: 'Phase created by the treating doctor.',
+  }
   request.mockImplementation((path) => {
     if (path === '/treatment-episodes/') return Promise.resolve([episode])
     if (path === '/doctors/') return Promise.resolve([])
-    if (path.endsWith('/timeline/')) return Promise.resolve({ integrity: { status: 'verified', errors: [] }, phases: [], events: [] })
+    if (path.endsWith('/timeline/')) return Promise.resolve({
+      integrity: { status: 'verified', errors: [] },
+      phases: [phase],
+      events: [phaseCreatedEvent],
+    })
     if (path.endsWith('/integrity/')) return Promise.resolve({ status: 'verified', errors: [] })
     return Promise.resolve([])
   })
   render(<RoleDashboard />)
   await userEvent.click(await screen.findByRole('button', { name: /Timeline/ }))
   expect(await screen.findByText('Enregistrement vérifié')).toBeInTheDocument()
+  expect(screen.getByText('Phase créée: Treatment plan')).toBeInTheDocument()
   expect(request).toHaveBeenCalledWith('/treatment-episodes/4/timeline/')
 })
 

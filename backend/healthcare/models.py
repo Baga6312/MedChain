@@ -236,6 +236,7 @@ class TreatmentEvent(models.Model):
         TEST = "test", "Test"
         RESULT = "result", "Result"
         FOLLOW_UP = "follow_up", "Follow-up"
+        PHASE_CREATED = "phase_created", "Phase created"
         PHASE_FAILED = "phase_failed", "Phase failed"
         PHASE_COMPLETED = "phase_completed", "Phase completed"
         NOTE = "note", "Note"

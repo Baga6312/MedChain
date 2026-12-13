@@ -25,6 +25,7 @@ const eventLabels = {
   test: 'Examen',
   result: 'Résultat',
   follow_up: 'Suivi',
+  phase_created: 'Phase créée',
   phase_failed: 'Échec de phase',
   phase_completed: 'Phase terminée',
   note: 'Note',
@@ -335,7 +336,7 @@ export default function RoleDashboard() {
                   <form className="timeline-form" onSubmit={(event) => createEvent(event, episode.id)}>
                     <strong>{user.role === 'doctor' ? 'Ajouter un événement clinique' : 'Ajouter une note ou un résultat'}</strong>
                     <select value={eventData.event_type} onChange={(event) => setEventData((value) => ({ ...value, event_type: event.target.value }))}>
-                      {user.role === 'patient' ? <><option value="note">Note</option><option value="result">Résultat</option></> : Object.entries(eventLabels).filter(([key]) => !['phase_failed', 'phase_completed'].includes(key)).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                      {user.role === 'patient' ? <><option value="note">Note</option><option value="result">Résultat</option></> : Object.entries(eventLabels).filter(([key]) => !['phase_created', 'phase_failed', 'phase_completed'].includes(key)).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
                     </select>
                     {timelines[episode.id].phases.length > 0 && <select value={eventData.treatment_phase} onChange={(event) => setEventData((value) => ({ ...value, treatment_phase: event.target.value }))}><option value="">Phase (optionnel)</option>{timelines[episode.id].phases.map((phase) => <option key={phase.id} value={phase.id}>{phase.sequence_number}. {phase.name}</option>)}</select>}
                     <input required placeholder="Titre" value={eventData.title} onChange={(event) => setEventData((value) => ({ ...value, title: event.target.value }))} />
