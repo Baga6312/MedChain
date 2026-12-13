@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: r1bit99/medchain-frontend:1.0.41
+          image: r1bit99/medchain-frontend:1.0.42
           resources:
             requests:
               cpu: 20m
