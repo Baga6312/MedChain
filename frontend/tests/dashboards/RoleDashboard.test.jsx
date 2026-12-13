@@ -131,3 +131,24 @@ test('loads timeline details when a patient expands an episode', async () => {
   expect(await screen.findByText('Enregistrement vérifié')).toBeInTheDocument()
   expect(request).toHaveBeenCalledWith('/treatment-episodes/4/timeline/')
 })
+
+test('shows an informational state when an episode has no ledger events yet', async () => {
+  const pendingIntegrity = {
+    status: 'pending',
+    errors: [],
+    chains: [{ block_count: 0 }, { block_count: 0 }],
+  }
+  request.mockImplementation((path) => {
+    if (path === '/treatment-episodes/') return Promise.resolve([episode])
+    if (path === '/doctors/') return Promise.resolve([])
+    if (path.endsWith('/timeline/')) return Promise.resolve({ integrity: pendingIntegrity, phases: [], events: [] })
+    if (path.endsWith('/integrity/')) return Promise.resolve(pendingIntegrity)
+    return Promise.resolve([])
+  })
+
+  render(<RoleDashboard />)
+  await userEvent.click(await screen.findByRole('button', { name: /Timeline/ }))
+
+  expect(await screen.findByText('Aucun événement à vérifier')).toBeInTheDocument()
+  expect(screen.getByText('La vérification sera disponible après le premier événement clinique.')).toBeInTheDocument()
+})

@@ -41,6 +41,7 @@ const integrityLabels = {
   verified: 'Enregistrement vérifié',
   pending: 'Vérification en attente',
   unavailable: 'Vérification indisponible',
+  empty: 'Aucun événement à vérifier',
 };
 
 export default function RoleDashboard() {
@@ -250,15 +251,25 @@ export default function RoleDashboard() {
                       errors: [],
                       chains: [],
                     };
+                    const hasLedgerEvents = integrityData.chains?.some((chain) => chain.block_count > 1);
+                    const integrityStatus = integrityData.status === 'pending' && !hasLedgerEvents
+                      ? 'empty'
+                      : integrityData.status;
                     return (
-                    <div className={`integrity-summary ${integrityData.status}`}>
+                    <div className={`integrity-summary ${integrityStatus}`}>
                       <div className="integrity-summary-main">
-                        {integrityData.status === 'verified' ? <ShieldCheck size={18} /> : <ShieldAlert size={18} />}
+                        {integrityStatus === 'verified'
+                          ? <ShieldCheck size={18} />
+                          : integrityStatus === 'empty'
+                            ? <Circle size={18} />
+                            : <ShieldAlert size={18} />}
                         <div>
-                          <strong>{integrityLabels[integrityData.status]}</strong>
+                          <strong>{integrityLabels[integrityStatus]}</strong>
                           <small>
-                            {integrityData.status === 'verified'
+                            {integrityStatus === 'verified'
                               ? 'Les blocs et les ancrages blockchain correspondent.'
+                              : integrityStatus === 'empty'
+                                ? 'La vérification sera disponible après le premier événement clinique.'
                               : integrityData.errors[0] || 'Les données sont conservées, mais nécessitent encore une vérification.'}
                           </small>
                         </div>
