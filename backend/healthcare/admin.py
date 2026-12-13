@@ -110,8 +110,61 @@ class PatientAdmin(admin.ModelAdmin):
     search_fields = ("name", "user__first_name", "user__last_name", "user__email", "phone")
 
 
+@admin.register(Appointment)
+class AppointmentAdmin(admin.ModelAdmin):
+    list_display = ("patient", "doctor", "date", "status")
+    list_filter = ("status", "date")
+    search_fields = ("patient__name", "doctor__name", "notes")
+    ordering = ("-date",)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("patient", "doctor")
+
+
+@admin.register(MedicalRecord)
+class MedicalRecordAdmin(admin.ModelAdmin):
+    list_display = ("title", "patient", "created_at", "updated_at")
+    list_filter = ("created_at",)
+    search_fields = ("title", "content", "patient__name")
+    ordering = ("-created_at",)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("patient")
+
+
+@admin.register(AuditLog)
+class AuditLogAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "actor", "action", "result", "target_type", "target_id")
+    list_filter = ("result", "created_at")
+    search_fields = (
+        "actor__username",
+        "actor__email",
+        "action",
+        "target_type",
+        "target_id",
+        "detail",
+    )
+    ordering = ("-created_at",)
+    date_hierarchy = "created_at"
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("actor")
+
+
+@admin.register(SecurityAlert)
+class SecurityAlertAdmin(admin.ModelAdmin):
+    list_display = ("title", "severity", "status", "created_at", "user")
+    list_filter = ("severity", "status", "created_at")
+    search_fields = (
+        "title",
+        "detail",
+        "user__username",
+        "user__email",
+    )
+    ordering = ("-created_at",)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("user")
+
+
 admin.site.register(Doctor)
-admin.site.register(Appointment)
-admin.site.register(MedicalRecord)
-admin.site.register(AuditLog)
-admin.site.register(SecurityAlert)

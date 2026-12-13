@@ -49,6 +49,9 @@ class AuditLog(models.Model):
     class Meta:
         ordering = ["-created_at"]
 
+    def __str__(self):
+        return f"{self.action} at {self.created_at:%Y-%m-%d %H:%M}"
+
 
 class SecurityAlert(models.Model):
     class Severity(models.TextChoices):
@@ -84,6 +87,9 @@ class SecurityAlert(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.title
 
 
 class Doctor(models.Model):
@@ -136,9 +142,10 @@ class Appointment(models.Model):
     notes = models.TextField(blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
 
+    def __str__(self):
+        return f"{self.patient} with {self.doctor} on {self.date:%Y-%m-%d %H:%M}"
 
 
-    
 class MedicalRecord(models.Model):
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name="medical_records")
     treatment_episode = models.ForeignKey(
@@ -152,6 +159,9 @@ class MedicalRecord(models.Model):
     content = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.title} - {self.patient}"
 
 
 class TreatmentEpisode(models.Model):

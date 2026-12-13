@@ -3,9 +3,18 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.exceptions import PermissionDenied
 from django.test import RequestFactory, TestCase
+from django.utils import timezone
 
 from ..admin import UserProfileAdmin
-from ..models import Doctor, Patient, TreatmentEpisode, UserProfile
+from ..models import (
+    Appointment,
+    AuditLog,
+    Doctor,
+    MedicalRecord,
+    Patient,
+    TreatmentEpisode,
+    UserProfile,
+)
 
 User = get_user_model()
 
@@ -71,6 +80,27 @@ class AdminRoleManagementTests(TestCase):
 
     def test_patient_admin_uses_patient_name(self):
         self.assertEqual(str(self.patient), "Pat Example")
+
+    def test_admin_lists_show_readable_appointment_record_and_audit_labels(self):
+        appointment = Appointment.objects.create(
+            patient=self.patient,
+            doctor=self.episode.doctor,
+            date=timezone.now(),
+        )
+        record = MedicalRecord.objects.create(
+            patient=self.patient,
+            title="Blood test",
+            content="Results recorded",
+        )
+        audit_log = AuditLog.objects.create(
+            actor=self.patient_user,
+            action="profile_updated",
+        )
+
+        self.assertIn("Pat Example", str(appointment))
+        self.assertIn("Existing doctor", str(appointment))
+        self.assertEqual(str(record), "Blood test - Pat Example")
+        self.assertTrue(str(audit_log).startswith("profile_updated at "))
 
     def test_user_profile_admin_displays_name_and_email(self):
         self.assertEqual(str(self.profile), "Pat Example")
