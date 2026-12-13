@@ -34,7 +34,7 @@ spec:
               mountPath: /app/logs
       containers:
         - name: backend
-          image: r1bit99/medchain-backend:1.0.43
+          image: r1bit99/medchain-backend:1.0.44
           imagePullPolicy: Always
           command:
             - sh
