@@ -22,6 +22,9 @@ class UserProfile(models.Model):
     avatar = models.ImageField(upload_to="avatars/", blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    def __str__(self):
+        return self.user.get_full_name() or self.user.email or self.user.get_username()
+
 
 class AuditLog(models.Model):
     class Result(models.TextChoices):
@@ -94,6 +97,9 @@ class Doctor(models.Model):
     name = models.CharField(max_length=100)
     specialty = models.CharField(max_length=100)
 
+    def __str__(self):
+        return self.name
+
 
 class Patient(models.Model):
     user = models.OneToOneField(
@@ -106,6 +112,9 @@ class Patient(models.Model):
     name = models.CharField(max_length=100)
     birth_date = models.DateField(null=True, blank=True)
     phone = models.CharField(max_length=20, blank=True)
+
+    def __str__(self):
+        return self.name
 
 
 class Appointment(models.Model):
