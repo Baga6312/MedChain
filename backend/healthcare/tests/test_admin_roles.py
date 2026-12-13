@@ -64,6 +64,11 @@ class AdminRoleManagementTests(TestCase):
         request.user = user
         return request
 
+    def test_anonymous_user_can_load_admin_login(self):
+        response = self.client.get("/admin/login/")
+
+        self.assertEqual(response.status_code, 200)
+
     def test_patient_admin_uses_patient_name(self):
         self.assertEqual(str(self.patient), "Pat Example")
 

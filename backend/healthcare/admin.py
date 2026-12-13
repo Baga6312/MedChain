@@ -35,6 +35,8 @@ class UserProfileAdmin(admin.ModelAdmin):
     search_fields = ("user__first_name", "user__last_name", "user__email", "user__username")
 
     def _is_admin(self, request):
+        if not request.user.is_authenticated:
+            return False
         return request.user.is_superuser or UserProfile.objects.filter(
             user=request.user,
             role=UserProfile.Role.ADMIN,
