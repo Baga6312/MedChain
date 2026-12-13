@@ -85,6 +85,7 @@
 .integrity-summary.verified { color: var(--success); background: var(--success-bg); border-color: #bbf7d0; }
 .integrity-summary.pending { color: var(--warning); background: var(--warning-bg); border-color: #fde68a; }
 .integrity-summary.unavailable { color: var(--danger); background: var(--danger-bg); border-color: #fecdd3; }
+.integrity-summary.empty { color: var(--muted); background: var(--panel); border-color: var(--line); }
 .integrity-summary-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .integrity-summary strong, .integrity-summary small { display: block; }
 .integrity-summary strong { font-size: .75rem; }

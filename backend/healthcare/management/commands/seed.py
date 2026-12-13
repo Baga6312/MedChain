@@ -106,7 +106,7 @@ class Command(BaseCommand):
         )
         phase_specs = [
             ("Évaluation initiale", TreatmentPhase.Status.COMPLETED, "Consultation et collecte des symptômes."),
-            ("Traitement prescrit", TreatmentPhase.Status.FAILED, "La première médication n'a pas produit l'effet attendu."),
+            ("Traitement prescrit", TreatmentPhase.Status.PENDING, "Traitement à suivre."),
             ("Bilan de suivi", TreatmentPhase.Status.PENDING, "Rendez-vous de contrôle à venir."),
         ]
         phases = []
@@ -116,11 +116,6 @@ class Command(BaseCommand):
                 sequence_number=sequence,
                 defaults={"name": name, "status": phase_status, "summary": summary},
             )
-            if sequence == 2:
-                phase.status = TreatmentPhase.Status.FAILED
-                phase.failure_reason = "Réponse insuffisante au traitement prescrit."
-                phase.completed_at = phase.completed_at or timezone.now()
-                phase.save(update_fields=["status", "failure_reason", "completed_at"])
             phases.append(phase)
         if not episode.events.exists():
             TreatmentEvent.objects.create(
@@ -139,19 +134,6 @@ class Command(BaseCommand):
                 event_type=TreatmentEvent.EventType.NOTE,
                 title="Retour du patient",
                 description="La première semaine de traitement est bien tolérée.",
-            )
-        if not TreatmentEvent.objects.filter(
-            treatment_episode=episode,
-            treatment_phase=phases[1],
-            event_type=TreatmentEvent.EventType.PHASE_FAILED,
-        ).exists():
-            TreatmentEvent.objects.create(
-                treatment_episode=episode,
-                treatment_phase=phases[1],
-                author=demo_doctor_user,
-                event_type=TreatmentEvent.EventType.PHASE_FAILED,
-                title="Traitement prescrit échoué",
-                description=phases[1].failure_reason,
             )
 
         self.stdout.write(self.style.SUCCESS(
