@@ -149,7 +149,7 @@ export default function HomePage() {
                 <span className="platform-icon"><UserCheck size={19} /></span>
                 <h3>Patients</h3>
                 <p>Demandez une prise en charge, retrouvez vos traitements et gardez une vision claire de votre parcours.</p>
-                <Link to={isAuthed ? (user?.role === 'patient' ? '/appointments' : '/dashboard') : '/register'}>Accéder à mon espace <ArrowUpRight size={15} /></Link>
+                <Link to={isAuthed ? '/dashboard' : '/register'}>Accéder à mon espace <ArrowUpRight size={15} /></Link>
               </article>
               <article>
                 <span className="platform-icon"><Stethoscope size={19} /></span>

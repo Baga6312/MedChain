@@ -18,7 +18,7 @@ export default function Sidebar() {
         </div>
       </div>
       <nav className="side-nav">
-        {!isAdmin && user?.role !== 'patient' && (
+        {!isAdmin && (
           <button
             className={pathname === '/dashboard' ? 'active' : ''}
             onClick={() => navigate('/dashboard')}
@@ -39,7 +39,7 @@ export default function Sidebar() {
         {Object.entries(resources)
           .filter(([key]) => {
             if (isAdmin) return true;
-            if (user?.role === 'patient') return key === 'appointments';
+            if (user?.role === 'patient') return ['doctors', 'appointments', 'medical-records'].includes(key);
             if (user?.role === 'doctor') return ['patients', 'appointments', 'medical-records'].includes(key);
             return false;
           })
