@@ -2,17 +2,23 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Plus, X } from 'lucide-react';
 import { api } from '../../services/resourceService';
 import { resources } from '../../config/resources';
+import { useAuth } from '../../context/AuthContext';
 
 const toInput = (f, v) => (v == null ? '' : f.type === 'datetime-local' ? String(v).slice(0, 16) : v);
 const fromInput = (f, v) => (f.ref ? Number(v) : v === '' && f.nullable ? null : v);
 
 export default function CrudPage({ resource, notify }) {
+  const { isAdmin, user } = useAuth();
   const cfg = resources[resource];
   const [rows, setRows] = useState([]);
   const [lookups, setLookups] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [editing, setEditing] = useState(null); // null | {} (new) | row
+
+  const canCreate = resource === 'appointments'
+    ? user?.role === 'doctor'
+    : isAdmin;
 
   const load = useCallback(async () => {
     const refs = [...new Set(cfg.fields.filter((f) => f.ref).map((f) => f.ref))];
@@ -59,9 +65,11 @@ export default function CrudPage({ resource, notify }) {
           <h1>{cfg.label}</h1>
           <p>{rows.length} enregistrement(s)</p>
         </div>
-        <button className="primary-button" onClick={() => setEditing({})}>
-          <Plus size={17} /> Ajouter
-        </button>
+        {canCreate && (
+          <button className="primary-button" onClick={() => setEditing({})}>
+            <Plus size={17} /> Ajouter
+          </button>
+        )}
       </div>
 
       {error && (
@@ -79,18 +87,18 @@ export default function CrudPage({ resource, notify }) {
                 {cfg.fields.map((f) => (
                   <th key={f.name}>{f.label}</th>
                 ))}
-                <th />
+                {isAdmin && <th />}
               </tr>
             </thead>
             <tbody>
               {loading && (
                 <tr>
-                  <td className="empty-row" colSpan={cfg.fields.length + 2}>Chargement…</td>
+                  <td className="empty-row" colSpan={cfg.fields.length + (isAdmin ? 2 : 1)}>Chargement…</td>
                 </tr>
               )}
               {!loading && rows.length === 0 && (
                 <tr>
-                  <td className="empty-row" colSpan={cfg.fields.length + 2}>Aucun enregistrement.</td>
+                  <td className="empty-row" colSpan={cfg.fields.length + (isAdmin ? 2 : 1)}>Aucun enregistrement.</td>
                 </tr>
               )}
               {!loading &&
@@ -102,12 +110,14 @@ export default function CrudPage({ resource, notify }) {
                         {display(f, row[f.name])}
                       </td>
                     ))}
-                    <td>
-                      <div className="row-actions">
-                        <button className="quiet-button" onClick={() => setEditing(row)}>Modifier</button>
-                        <button className="danger-button" onClick={() => remove(row)}>Supprimer</button>
-                      </div>
-                    </td>
+                    {isAdmin && (
+                      <td>
+                        <div className="row-actions">
+                          <button className="quiet-button" onClick={() => setEditing(row)}>Modifier</button>
+                          <button className="danger-button" onClick={() => remove(row)}>Supprimer</button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
             </tbody>
@@ -174,6 +184,13 @@ function Form({ cfg, resource, row, lookups, onClose, onSaved }) {
                 <option value="" disabled>Choisir…</option>
                 {(lookups[f.ref] ?? []).map((o) => (
                   <option key={o.id} value={o.id}>{o.name} (#{o.id})</option>
+                ))}
+              </select>
+            ) : f.type === 'select' ? (
+              <select aria-label={f.label} required value={values[f.name]} onChange={set(f.name)}>
+                <option value="" disabled>Choisir…</option>
+                {f.options.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
               </select>
             ) : f.type === 'textarea' ? (

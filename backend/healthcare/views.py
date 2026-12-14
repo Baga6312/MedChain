@@ -156,6 +156,21 @@ class AppointmentViewSet(RoleFilteredMixin, StrictCrudMixin, viewsets.ModelViewS
     updated_message = "Appointment updated."
     created_message = "Appointment created."
 
+    def _admin_only_write(self):
+        if self.request.method == "POST":
+            is_doctor = UserProfile.objects.filter(
+                user=self.request.user,
+                role=UserProfile.Role.DOCTOR,
+            ).exists()
+            doctor = Doctor.objects.filter(user=self.request.user).first()
+            if is_doctor and doctor:
+                return None
+            return Response(
+                {"detail": "Only doctors can create appointments."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return super()._admin_only_write()
+
     def get_queryset(self):
         if _is_admin(self.request.user):
             return self.queryset
@@ -164,8 +179,18 @@ class AppointmentViewSet(RoleFilteredMixin, StrictCrudMixin, viewsets.ModelViewS
         if patient:
             return self.queryset.filter(patient=patient)
         if doctor:
-            return self.queryset.filter(treatment_episode__doctor=doctor)
+            return self.queryset.filter(
+                Q(doctor=doctor) | Q(treatment_episode__doctor=doctor)
+            ).distinct()
         return self.queryset.none()
+
+    def validate_create(self, serializer):
+        doctor = Doctor.objects.filter(user=self.request.user).first()
+        if serializer.validated_data["doctor"] != doctor:
+            return Response(
+                {"detail": "Doctors can only create appointments for themselves."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
 
 class MedicalRecordViewSet(RoleFilteredMixin, StrictCrudMixin, viewsets.ModelViewSet):

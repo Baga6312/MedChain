@@ -31,8 +31,16 @@ export const resources = {
       { name: 'doctor', label: 'Médecin', ref: 'doctors' },
       { name: 'date', label: 'Date', type: 'datetime-local' },
       { name: 'notes', label: 'Notes', type: 'textarea' },
-      // TODO: replace with a select once Appointment.Status values are known
-      { name: 'status', label: 'Statut', type: 'text' },
+      {
+        name: 'status',
+        label: 'Statut',
+        type: 'select',
+        options: [
+          { value: 'pending', label: 'En attente' },
+          { value: 'on_going', label: 'En cours' },
+          { value: 'completed', label: 'Terminé' },
+        ],
+      },
     ],
   },
   'medical-records': {

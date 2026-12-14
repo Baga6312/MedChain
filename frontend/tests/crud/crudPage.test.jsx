@@ -3,10 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { vi, test, expect, beforeEach } from 'vitest'
 import CrudPage from '../../src/components/crud/crudPage'
 import { api } from '../../src/services/resourceService'
+import { useAuth } from '../../src/context/AuthContext'
 
 vi.mock('../../src/services/resourceService', () => ({
   api: { list: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn() },
 }))
+vi.mock('../../src/context/AuthContext', () => ({ useAuth: vi.fn() }))
 
 const notify = vi.fn()
 const patient = { id: 1, name: 'Ali', birth_date: '2000-01-01', phone: '123' }
@@ -15,6 +17,7 @@ const setup = (resource = 'patients') => render(<CrudPage resource={resource} no
 beforeEach(() => {
   vi.clearAllMocks()
   api.list.mockResolvedValue([patient])
+  useAuth.mockReturnValue({ isAdmin: true, user: { role: 'admin' } })
 })
 
 test('lists rows and shows the count', async () => {
@@ -104,4 +107,56 @@ test('foreign keys are displayed by name (appointments)', async () => {
   setup('appointments')
   expect(await screen.findByText('Ali')).toBeInTheDocument()
   expect(screen.getByText('Dr House')).toBeInTheDocument()
+})
+
+test('hides doctor management actions from patients', async () => {
+  useAuth.mockReturnValue({ isAdmin: false, user: { role: 'patient' } })
+  api.list.mockResolvedValue([{ id: 2, name: 'Dr House', specialty: 'GP' }])
+
+  setup('doctors')
+
+  expect(await screen.findByText('Dr House')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Ajouter/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Modifier' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Supprimer' })).not.toBeInTheDocument()
+})
+
+test('hides doctor management actions from doctors', async () => {
+  useAuth.mockReturnValue({ isAdmin: false, user: { role: 'doctor' } })
+  api.list.mockResolvedValue([{ id: 2, name: 'Dr House', specialty: 'GP' }])
+
+  setup('doctors')
+
+  expect(await screen.findByText('Dr House')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Ajouter/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Modifier' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Supprimer' })).not.toBeInTheDocument()
+})
+
+test('only doctors can create appointments from the resource page', async () => {
+  useAuth.mockReturnValue({ isAdmin: false, user: { role: 'doctor' } })
+  api.list.mockResolvedValue([])
+
+  const { unmount } = setup('appointments')
+  await screen.findByText('Aucun enregistrement.')
+  await userEvent.click(screen.getByRole('button', { name: /Ajouter/ }))
+
+  expect(screen.getByLabelText('Statut').tagName).toBe('SELECT')
+
+  unmount()
+  useAuth.mockReturnValue({ isAdmin: false, user: { role: 'patient' } })
+  setup('appointments')
+
+  expect(await screen.findByText('Aucun enregistrement.')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Ajouter/ })).not.toBeInTheDocument()
+})
+
+
+test('administrators do not get the appointment creation button', async () => {
+  api.list.mockResolvedValue([])
+
+  setup('appointments')
+
+  expect(await screen.findByText('Aucun enregistrement.')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Ajouter/ })).not.toBeInTheDocument()
 })
