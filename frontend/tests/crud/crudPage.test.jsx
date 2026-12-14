@@ -135,13 +135,29 @@ test('hides doctor management actions from doctors', async () => {
 
 test('only doctors can create appointments from the resource page', async () => {
   useAuth.mockReturnValue({ isAdmin: false, user: { role: 'doctor' } })
-  api.list.mockResolvedValue([])
+  api.list.mockImplementation(async (resource) => ({
+    appointments: [],
+    patients: [{ id: 8, name: 'Patient Test' }],
+    doctors: [{ id: 3, name: 'Dr Test' }],
+  }[resource]))
 
   const { unmount } = setup('appointments')
   await screen.findByText('Aucun enregistrement.')
   await userEvent.click(screen.getByRole('button', { name: /Ajouter/ }))
 
-  expect(screen.getByLabelText('Statut').tagName).toBe('SELECT')
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
+  await userEvent.selectOptions(screen.getByLabelText('Patient'), '8')
+  await userEvent.selectOptions(screen.getByLabelText('Médecin'), '3')
+  await userEvent.type(screen.getByLabelText('Date'), '2026-12-15T10:00')
+  await userEvent.type(screen.getByLabelText('Notes'), 'Consultation de suivi')
+  await userEvent.selectOptions(screen.getByLabelText('Statut'), 'pending')
+  await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+
+  await waitFor(() => expect(api.create).toHaveBeenCalledWith('appointments', expect.objectContaining({
+    patient: 8,
+    doctor: 3,
+    status: 'pending',
+  })))
 
   unmount()
   useAuth.mockReturnValue({ isAdmin: false, user: { role: 'patient' } })

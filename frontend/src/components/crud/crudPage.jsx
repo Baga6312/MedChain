@@ -5,7 +5,11 @@ import { resources } from '../../config/resources';
 import { useAuth } from '../../context/AuthContext';
 
 const toInput = (f, v) => (v == null ? '' : f.type === 'datetime-local' ? String(v).slice(0, 16) : v);
-const fromInput = (f, v) => (f.ref ? Number(v) : v === '' && f.nullable ? null : v);
+const fromInput = (f, v) => {
+  if (f.ref) return Number(v);
+  if (f.options) return f.options.find((option) => option.value === v || option.label === v)?.value ?? v;
+  return v === '' && f.nullable ? null : v;
+};
 
 export default function CrudPage({ resource, notify }) {
   const { isAdmin, user } = useAuth();
@@ -169,9 +173,16 @@ function Form({ cfg, resource, row, lookups, onClose, onSaved }) {
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
+      <form
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="crud-form-title"
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={submit}
+      >
         <div className="modal-heading">
-          <h2>{row ? `Modifier ${cfg.singular} #${row.id}` : `Nouveau ${cfg.singular}`}</h2>
+          <h2 id="crud-form-title">{row ? `Modifier ${cfg.singular} #${row.id}` : `Nouveau ${cfg.singular}`}</h2>
           <button type="button" className="icon-button" onClick={onClose}>
             <X size={18} />
           </button>
@@ -179,6 +190,7 @@ function Form({ cfg, resource, row, lookups, onClose, onSaved }) {
 
         {cfg.fields.map((f) => (
           <label className="field" key={f.name}>
+            <span>{f.label}</span>
             {f.ref ? (
               <select aria-label={f.label} required value={values[f.name]} onChange={set(f.name)}>
                 <option value="" disabled>Choisir…</option>

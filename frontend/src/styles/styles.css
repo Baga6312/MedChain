@@ -395,3 +395,36 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
 }
 @keyframes loading-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .loading-icon { animation-duration: 1.8s; } }
+
+.modal-backdrop { background: rgba(8, 18, 32, .72); backdrop-filter: blur(4px); }
+.modal {
+  display: grid;
+  gap: 15px;
+  width: min(520px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  padding: 24px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 24px 70px rgba(2, 8, 23, .3);
+}
+.modal-heading { align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.modal h2 { color: var(--ink); margin: 0; }
+.modal .field { display: grid; gap: 6px; color: var(--muted); font-size: .73rem; font-weight: 600; }
+.modal .field input, .modal .field select, .modal .field textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  color: var(--ink);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font-size: .8rem;
+}
+.modal .field textarea { min-height: 82px; resize: vertical; }
+.modal .field input:focus, .modal .field select:focus, .modal .field textarea:focus {
+  border-color: var(--teal);
+  outline: 3px solid rgba(13, 148, 136, .14);
+}
+.modal-actions { margin-top: 2px; padding-top: 14px; border-top: 1px solid var(--line); }
