@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Circle, Flag, Link2, ShieldAlert, ShieldCheck, UserRound } from 'lucide-react';
+import { Navigate } from 'react-router-dom';
 import IntegrityDrawer from '../components/treatment/IntegrityDrawer';
 import { useAuth } from '../context/AuthContext';
 import { request } from '../services/http';
@@ -54,14 +55,14 @@ export default function RoleDashboard() {
   const [integrityEpisode, setIntegrityEpisode] = useState(null);
 
   const load = useCallback(async () => {
+    if (!user || user.role === 'patient') return;
     try {
       const episodeRows = await request('/treatment-episodes/');
       setEpisodes(episodeRows);
-      if (user.role === 'patient') setDoctors(await request('/doctors/'));
     } catch (requestError) {
       setError(requestError.message);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     load();
@@ -170,6 +171,8 @@ export default function RoleDashboard() {
       notify(requestError.message, 'danger');
     }
   }
+
+  if (user?.role === 'patient') return <Navigate to="/appointments" replace />;
 
   return (
     <>

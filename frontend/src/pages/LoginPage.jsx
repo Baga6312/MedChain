@@ -5,6 +5,11 @@ import { useAuth } from '../context/AuthContext';
 import OAuthButtons from '../components/auth/OAuthButtons';
 import ThemeToggle from '../components/common/ThemeToggle';
 
+const landingPage = (profile) => {
+  if (profile.role === 'admin' || profile.is_staff) return '/admin';
+  return profile.role === 'patient' ? '/appointments' : '/dashboard';
+};
+
 export default function LoginPage() {
   const { isAuthed, user, login, refreshUser } = useAuth();
   const navigate = useNavigate();
@@ -13,7 +18,7 @@ export default function LoginPage() {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  if (isAuthed && user) return <Navigate to={user.role === 'admin' || user.is_staff ? '/admin' : '/dashboard'} replace />;
+  if (isAuthed && user) return <Navigate to={landingPage(user)} replace />;
 
   async function submit(e) {
     e.preventDefault();
@@ -22,7 +27,7 @@ export default function LoginPage() {
     try {
       await login(email, password);
       const profile = await refreshUser();
-      navigate(profile.role === 'admin' || profile.is_staff ? '/admin' : '/dashboard', { replace: true });
+      navigate(landingPage(profile), { replace: true });
     } catch (err) {
       setError(err.message);
       setBusy(false);
