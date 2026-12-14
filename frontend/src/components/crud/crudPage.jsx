@@ -23,6 +23,7 @@ export default function CrudPage({ resource, notify }) {
   const canCreate = resource === 'appointments'
     ? user?.role === 'doctor'
     : isAdmin;
+  const canManageRows = isAdmin && user?.role !== 'doctor' && user?.role !== 'patient';
 
   const load = useCallback(async () => {
     const refs = [...new Set(cfg.fields.filter((f) => f.ref).map((f) => f.ref))];
@@ -91,18 +92,18 @@ export default function CrudPage({ resource, notify }) {
                 {cfg.fields.map((f) => (
                   <th key={f.name}>{f.label}</th>
                 ))}
-                {isAdmin && <th />}
+                {canManageRows && <th />}
               </tr>
             </thead>
             <tbody>
               {loading && (
                 <tr>
-                  <td className="empty-row" colSpan={cfg.fields.length + (isAdmin ? 2 : 1)}>Chargement…</td>
+                  <td className="empty-row" colSpan={cfg.fields.length + (canManageRows ? 2 : 1)}>Chargement…</td>
                 </tr>
               )}
               {!loading && rows.length === 0 && (
                 <tr>
-                  <td className="empty-row" colSpan={cfg.fields.length + (isAdmin ? 2 : 1)}>Aucun enregistrement.</td>
+                  <td className="empty-row" colSpan={cfg.fields.length + (canManageRows ? 2 : 1)}>Aucun enregistrement.</td>
                 </tr>
               )}
               {!loading &&
@@ -114,7 +115,7 @@ export default function CrudPage({ resource, notify }) {
                         {display(f, row[f.name])}
                       </td>
                     ))}
-                    {isAdmin && (
+                    {canManageRows && (
                       <td>
                         <div className="row-actions">
                           <button className="quiet-button" onClick={() => setEditing(row)}>Modifier</button>
