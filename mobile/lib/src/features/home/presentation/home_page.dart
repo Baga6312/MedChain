@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:medchain_mobile/l10n/generated/app_localizations.dart';
 import 'package:medchain_mobile/src/features/auth/presentation/session_provider.dart';
+import 'package:medchain_mobile/src/features/appointments/presentation/appointments_page.dart';
 import 'package:medchain_mobile/src/features/dashboard/data/dashboard_repository.dart';
 import 'package:medchain_mobile/src/shared/network/api_client.dart';
 import 'package:medchain_mobile/src/shared/theme/theme_provider.dart';
@@ -197,46 +198,107 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
             ],
           ),
-          data: (items) => items.isEmpty
-              ? ListView(
-                  children: [
-                    const SizedBox(height: 180),
-                    Center(child: Text(labels.empty)),
-                  ],
+          data: (items) => ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(
+                'Hello, ${user?.displayName ?? 'there'}',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                isDoctor
+                    ? 'Follow your patients and their treatment progress.'
+                    : 'Follow your treatment progress and care team.',
+              ),
+              const SizedBox(height: 20),
+              _AppointmentsPreview(isDoctor: isDoctor),
+              const SizedBox(height: 16),
+              Text(labels.treatments, style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              if (items.isEmpty)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(labels.empty),
+                  ),
                 )
-              : ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    Text(
-                      'Hello, ${user?.displayName ?? 'there'}',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      isDoctor
-                          ? 'Follow your patients and their treatment progress.'
-                          : 'Follow your treatment progress and care team.',
-                    ),
-                    const SizedBox(height: 20),
-                    ...items.map((episode) => _EpisodeCard(
-                          episode: episode,
-                          isDoctor: isDoctor,
-                          timeline: _timelines[episode.id],
-                          selectedPhase: _selectedPhases[episode.id],
-                          onToggleTimeline: () => _toggleTimeline(episode.id),
-                          onSelectPhase: (phaseId) => setState(
-                            () => _selectedPhases[episode.id] = phaseId,
-                          ),
-                          onChangeStatus: (status) =>
-                              _changeStatus(episode.id, status),
-                        )),
-                  ],
-                ),
+              else
+                ...items.map((episode) => _EpisodeCard(
+                      episode: episode,
+                      isDoctor: isDoctor,
+                      timeline: _timelines[episode.id],
+                      selectedPhase: _selectedPhases[episode.id],
+                      onToggleTimeline: () => _toggleTimeline(episode.id),
+                      onSelectPhase: (phaseId) => setState(
+                        () => _selectedPhases[episode.id] = phaseId,
+                      ),
+                      onChangeStatus: (status) =>
+                          _changeStatus(episode.id, status),
+                    )),
+            ],
+          ),
         ),
       ),
     );
   }
 
+}
+
+class _AppointmentsPreview extends ConsumerWidget {
+  const _AppointmentsPreview({required this.isDoctor});
+  final bool isDoctor;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final labels = AppLocalizations.of(context)!;
+    final appointments = ref.watch(appointmentsProvider);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: appointments.when(
+          loading: () => const LinearProgressIndicator(),
+          error: (_, __) => Text(labels.networkError),
+          data: (items) {
+            final now = DateTime.now();
+            final upcoming = items.where((a) {
+              final dt = DateTime.tryParse(a.date);
+              final cancelled = a.status == 'cancelled' || a.status == 'completed';
+              return !cancelled && (dt == null || !dt.isBefore(DateTime(now.year, now.month, now.day)));
+            }).toList();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.calendar_month_outlined),
+                    const SizedBox(width: 8),
+                    Text(labels.appointments, style: Theme.of(context).textTheme.titleMedium),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () => context.go('/appointments'),
+                      child: Text(labels.viewDetails),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                if (upcoming.isEmpty)
+                  Text(labels.empty)
+                else
+                  ...upcoming.take(3).map((a) => ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.event_available_outlined),
+                        title: Text(isDoctor ? a.patientName : a.doctorName),
+                        subtitle: Text(a.date),
+                        dense: true,
+                      )),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
 }
 
 class _UserAvatar extends StatelessWidget {

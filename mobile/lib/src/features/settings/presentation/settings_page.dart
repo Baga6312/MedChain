@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import 'package:medchain_mobile/l10n/generated/app_localizations.dart';
 import 'package:medchain_mobile/src/features/auth/presentation/session_provider.dart';
-import 'package:medchain_mobile/src/shared/config/api_config.dart';
 import 'package:medchain_mobile/src/shared/locale/locale_provider.dart';
 import 'package:medchain_mobile/src/shared/services/firebase_service.dart';
 import 'package:medchain_mobile/src/shared/theme/theme_provider.dart';
@@ -17,27 +16,7 @@ class SettingsPage extends ConsumerStatefulWidget {
 }
 
 class _SettingsPageState extends ConsumerState<SettingsPage> {
-  late final TextEditingController _apiUrl;
 
-  @override
-  void initState() {
-    super.initState();
-    _apiUrl = TextEditingController(text: ApiConfig.baseUrl);
-  }
-
-  @override
-  void dispose() {
-    _apiUrl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _saveApiUrl() async {
-    await ApiConfig.setBaseUrl(_apiUrl.text);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context)!.updated)),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -82,33 +61,33 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             ),
           ),
           const Divider(),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: TextField(
-              controller: _apiUrl,
-              decoration: const InputDecoration(
-                labelText: 'API base URL',
-                helperText: 'Example: http://192.168.1.10:8000/api',
-                border: OutlineInputBorder(),
-              ),
-              keyboardType: TextInputType.url,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: OutlinedButton(
-              onPressed: _saveApiUrl,
-              child: const Text('Save API URL'),
-            ),
-          ),
-          if (ref.watch(sessionProvider).valueOrNull?.role == 'admin') ...[
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.admin_panel_settings_outlined),
-              title: Text(labels.admin),
-              onTap: () => context.go('/admin'),
-            ),
-          ],
+          // Padding(
+          //   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          //   child: TextField(
+          //     controller: _apiUrl,
+          //     decoration: const InputDecoration(
+          //       labelText: 'API base URL',
+          //       helperText: 'Example: http://192.168.1.10:8000/api',
+          //       border: OutlineInputBorder(),
+          //     ),
+          //     keyboardType: TextInputType.url,
+          //   ),
+          // ),
+          // Padding(
+          //   padding: const EdgeInsets.symmetric(horizontal: 16),
+          //   child: OutlinedButton(
+          //     onPressed: _saveApiUrl,
+          //     child: const Text('Save API URL'),
+          //   ),
+          // ),
+          // if (ref.watch(sessionProvider).valueOrNull?.role == 'admin') ...[
+          //   const Divider(),
+          //   ListTile(
+          //     leading: const Icon(Icons.admin_panel_settings_outlined),
+          //     title: Text(labels.admin),
+          //     onTap: () => context.go('/admin'),
+          //   ),
+          // ],
           const Divider(),
           ListTile(
             leading: const Icon(Icons.logout),
