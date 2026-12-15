@@ -4,17 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:medchain_mobile/src/shared/network/api_client.dart';
 
 class Doctor {
-  const Doctor({required this.id, required this.name, required this.specialty});
+  const Doctor({required this.id, required this.name, required this.specialty, this.avatarUrl = ''});
 
   factory Doctor.fromJson(Map<String, dynamic> json) => Doctor(
         id: json['id'] as int? ?? 0,
         name: json['name'] as String? ?? '',
         specialty: json['specialty'] as String? ?? '',
+        avatarUrl: json['avatar_url'] as String? ?? '',
       );
 
   final int id;
   final String name;
   final String specialty;
+  final String avatarUrl;
 
   @override
   bool operator ==(Object other) => other is Doctor && other.id == id;
@@ -45,17 +47,19 @@ class MedicalRecord {
 }
 
 class Patient {
-  const Patient({required this.id, required this.name, required this.phone});
+  const Patient({required this.id, required this.name, required this.phone, this.avatarUrl = ''});
 
   factory Patient.fromJson(Map<String, dynamic> json) => Patient(
         id: json['id'] as int? ?? 0,
         name: json['name'] as String? ?? '',
         phone: json['phone'] as String? ?? '',
+        avatarUrl: json['avatar_url'] as String? ?? '',
       );
 
   final int id;
   final String name;
   final String phone;
+  final String avatarUrl;
 }
 
 class CatalogRepository {

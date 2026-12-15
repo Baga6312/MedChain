@@ -23,26 +23,50 @@ def appointment_slot_end(start):
 
 
 class DoctorSerializer(serializers.ModelSerializer):
+    avatar_url = serializers.SerializerMethodField()
+
     class Meta:
         model = Doctor
-        fields = ["id", "name", "specialty"]
-        read_only_fields = ["id"]
+        fields = ["id", "name", "specialty", "avatar_url"]
+        read_only_fields = ["id", "avatar_url"]
         extra_kwargs = {
             "name": {"required": True},
             "specialty": {"required": True},
         }
 
+    def get_avatar_url(self, obj):
+        user = getattr(obj, "user", None)
+        profile = getattr(user, "profile", None) if user else None
+        avatar = getattr(profile, "avatar", None) if profile else None
+        if not avatar:
+            return ""
+        request = self.context.get("request")
+        url = avatar.url
+        return request.build_absolute_uri(url) if request else url
+
 
 class PatientSerializer(serializers.ModelSerializer):
+    avatar_url = serializers.SerializerMethodField()
+
     class Meta:
         model = Patient
-        fields = ["id", "name", "birth_date", "phone"]
-        read_only_fields = ["id"]
+        fields = ["id", "name", "birth_date", "phone", "avatar_url"]
+        read_only_fields = ["id", "avatar_url"]
         extra_kwargs = {
             "name": {"required": True},
             "birth_date": {"required": True, "allow_null": True},
             "phone": {"required": True},
         }
+
+    def get_avatar_url(self, obj):
+        user = getattr(obj, "user", None)
+        profile = getattr(user, "profile", None) if user else None
+        avatar = getattr(profile, "avatar", None) if profile else None
+        if not avatar:
+            return ""
+        request = self.context.get("request")
+        url = avatar.url
+        return request.build_absolute_uri(url) if request else url
 
 
 class AppointmentSerializer(serializers.ModelSerializer):

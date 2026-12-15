@@ -28,7 +28,10 @@ class PatientsPage extends ConsumerWidget {
             itemBuilder: (context, index) {
               final patient = patients[index];
               return ListTile(
-                leading: const CircleAvatar(child: Icon(Icons.person_outline)),
+                leading: CircleAvatar(
+                  backgroundImage: patient.avatarUrl.isEmpty ? null : NetworkImage(patient.avatarUrl),
+                  child: patient.avatarUrl.isEmpty ? const Icon(Icons.person_outline) : null,
+                ),
                 title: Text(patient.name),
                 subtitle: Text(patient.phone.isEmpty ? '-' : patient.phone),
               );

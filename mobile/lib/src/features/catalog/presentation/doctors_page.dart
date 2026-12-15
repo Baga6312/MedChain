@@ -31,7 +31,10 @@ class DoctorsPage extends ConsumerWidget {
               return ListTile(
                 leading: Hero(
                   tag: 'doctor-${doctor.id}',
-                  child: const CircleAvatar(child: Icon(Icons.medical_services)),
+                  child: CircleAvatar(
+                    backgroundImage: doctor.avatarUrl.isEmpty ? null : NetworkImage(doctor.avatarUrl),
+                    child: doctor.avatarUrl.isEmpty ? const Icon(Icons.medical_services) : null,
+                  ),
                 ),
                 title: Text(doctor.name),
                 subtitle: Text(doctor.specialty),
@@ -74,9 +77,10 @@ class DoctorDetailPage extends StatelessWidget {
           Center(
             child: Hero(
               tag: 'doctor-${current.id}',
-              child: const CircleAvatar(
+              child: CircleAvatar(
                 radius: 60,
-                child: Icon(Icons.medical_services, size: 48),
+                backgroundImage: current.avatarUrl.isEmpty ? null : NetworkImage(current.avatarUrl),
+                child: current.avatarUrl.isEmpty ? const Icon(Icons.medical_services, size: 48) : null,
               ),
             ),
           ),
