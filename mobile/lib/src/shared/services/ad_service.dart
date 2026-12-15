@@ -9,7 +9,13 @@ class AdService {
 
   static InterstitialAd? _interstitial;
 
-  static Future<void> initialize() => MobileAds.instance.initialize();
+  static Future<void> initialize() async {
+    await MobileAds.instance.initialize();
+    // Test-device IDs prevent accidental real ads during dev/testing.
+    await MobileAds.instance.updateRequestConfiguration(
+      RequestConfiguration(testDeviceIds: <String>['03C4F3BE7CCDBD66A803F0D84D6FC6F1']),
+    );
+  }
 
   static Future<void> loadInterstitial() async {
     await InterstitialAd.load(
