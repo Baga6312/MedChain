@@ -132,7 +132,9 @@ class PatientViewSet(RoleFilteredMixin, StrictCrudMixin, viewsets.ModelViewSet):
         if patient:
             return self.queryset.filter(pk=patient.pk)
         if doctor:
-            return self.queryset.filter(treatment_episodes__doctor=doctor).distinct()
+            return self.queryset.filter(
+                Q(treatment_episodes__doctor=doctor) | Q(appointments__doctor=doctor)
+            ).distinct()
         return self.queryset.none()
 
     def validate_create(self, serializer):
