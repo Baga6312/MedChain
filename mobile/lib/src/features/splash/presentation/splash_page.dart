@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lottie/lottie.dart';
-
 import 'package:medchain_mobile/l10n/generated/app_localizations.dart';
 import 'package:medchain_mobile/src/features/auth/presentation/session_provider.dart';
 
@@ -46,10 +44,10 @@ class _SplashPageState extends ConsumerState<SplashPage> {
             children: [
               Hero(
                 tag: 'medchain-logo',
-                child: Lottie.asset(
-                  'assets/animations/pulse.json',
-                  width: 140,
-                  height: 140,
+                child: Image.asset(
+                  'assets/images/logo.png',
+                  width: 160,
+                  height: 160,
                 ),
               ),
               Text(
