@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta
+
 from django.core.exceptions import ImproperlyConfigured
 from django.db import transaction
 from django.db.models import Q
@@ -181,6 +183,40 @@ class AppointmentViewSet(RoleFilteredMixin, StrictCrudMixin, viewsets.ModelViewS
                     status=status.HTTP_403_FORBIDDEN,
                 )
         return super(RoleFilteredMixin, self).create(request, *args, **kwargs)
+
+
+SLOT_HOURS = (8, 10, 14, 16)
+
+
+@api_view(["GET"])
+@permission_classes([permissions.IsAuthenticated])
+def appointment_slots(request):
+    doctor_id = request.query_params.get("doctor")
+    date_str = request.query_params.get("date")
+    if not doctor_id or not date_str:
+        return _bad("doctor and date are required.")
+    try:
+        day = datetime.strptime(date_str, "%Y-%m-%d").date()
+    except ValueError:
+        return _bad("Invalid date format. Use YYYY-MM-DD.")
+    if day.weekday() >= 5:
+        return _bad("Appointments are available Monday to Friday only.")
+
+    active_statuses = [Appointment.Status.PENDING, Appointment.Status.ON_GOING]
+    taken = set(
+        timezone.localtime(dt).hour
+        for dt in Appointment.objects.filter(
+            doctor_id=doctor_id,
+            status__in=active_statuses,
+            date__date=day,
+        ).values_list("date", flat=True)
+    )
+    slots = []
+    for hour in SLOT_HOURS:
+        start = f"{hour:02d}:00"
+        end = f"{(hour + 2):02d}:00"
+        slots.append({"start": start, "end": end, "available": hour not in taken})
+    return Response({"date": date_str, "doctor": int(doctor_id), "slots": slots})
 
 
 class MedicalRecordViewSet(RoleFilteredMixin, StrictCrudMixin, viewsets.ModelViewSet):

@@ -149,6 +149,9 @@ class _NewAppointmentPageState extends ConsumerState<NewAppointmentPage> {
   final _date = TextEditingController();
   final _reason = TextEditingController();
   Doctor? _selectedDoctor;
+  String? _selectedSlot;
+  List<Map<String, dynamic>> _slots = const [];
+  bool _loadingSlots = false;
   bool _saving = false;
 
   @override
@@ -158,29 +161,56 @@ class _NewAppointmentPageState extends ConsumerState<NewAppointmentPage> {
     super.dispose();
   }
 
+  Future<void> _loadSlots() async {
+    final doctor = _selectedDoctor;
+    final date = _date.text.trim();
+    if (doctor == null || date.isEmpty) return;
+    setState(() => _loadingSlots = true);
+    try {
+      final response = await ref.read(apiClientProvider).get<Map<String, dynamic>>(
+        '/appointments/slots/',
+        queryParameters: {'doctor': doctor.id, 'date': date},
+      );
+      final slots = (response.data?['slots'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        _slots = slots;
+        if (_selectedSlot != null && !slots.any((s) => s['start'] == _selectedSlot && s['available'] == true)) {
+          _selectedSlot = null;
+        }
+      });
+    } catch (_) {
+      if (mounted) setState(() => _slots = const []);
+    } finally {
+      if (mounted) setState(() => _loadingSlots = false);
+    }
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     final labels = AppLocalizations.of(context)!;
     setState(() => _saving = true);
     try {
       final client = ref.read(apiClientProvider);
-      // Current patient id from backend (patient role returns own record).
       final patients = await client.get<List<dynamic>>('/patients/');
       final list = (patients.data ?? const []).whereType<Map<String, dynamic>>().toList();
       if (list.isEmpty) throw Exception('No patient record');
       final patientId = list.first['id'];
       final doctor = _selectedDoctor;
       if (doctor == null) throw Exception('No doctor');
+      final slot = _selectedSlot;
+      if (slot == null) throw Exception('No slot');
 
       await client.post('/appointments/', data: {
         'patient': patientId,
         'doctor': doctor.id,
-        'date': _date.text.trim(),
+        'date': '${_date.text.trim()}T$slot:00Z',
         'notes': _reason.text.trim(),
         'status': 'pending',
       });
 
-      // Keep a Firestore notification for the in-app notifications screen.
       final uid = FirebaseAuthService().currentUser?.uid;
       if (uid != null && FirebaseService.isAvailable) {
         final repository = ref.read(firestoreRepositoryProvider);
@@ -209,18 +239,21 @@ class _NewAppointmentPageState extends ConsumerState<NewAppointmentPage> {
     }
   }
 
-  // Native picker avoids manual format errors and respects the device locale.
   Future<void> _pickDate(BuildContext context) async {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: now,
+      initialDate: now.weekday >= 6 ? now.add(Duration(days: 8 - now.weekday)) : now,
       firstDate: DateTime(now.year - 1),
       lastDate: DateTime(now.year + 2),
+      // Business days only.
+      selectableDayPredicate: (day) => day.weekday < 6,
     );
     if (picked != null) {
       _date.text =
           '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+      _selectedSlot = null;
+      await _loadSlots();
     }
   }
 
@@ -256,7 +289,11 @@ class _NewAppointmentPageState extends ConsumerState<NewAppointmentPage> {
                       ),
                   ],
                   validator: (value) => value == null ? labels.fieldRequired : null,
-                  onChanged: (value) => _selectedDoctor = value,
+                  onChanged: (value) {
+                    _selectedDoctor = value;
+                    _selectedSlot = null;
+                    _loadSlots();
+                  },
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
@@ -272,6 +309,24 @@ class _NewAppointmentPageState extends ConsumerState<NewAppointmentPage> {
                   validator: (value) => value == null || value.isEmpty
                       ? labels.fieldRequired
                       : null,
+                ),
+                const SizedBox(height: 12),
+                if (_loadingSlots) const LinearProgressIndicator(),
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedSlot,
+                  decoration: const InputDecoration(labelText: 'Time slot (2h)'),
+                  items: [
+                    for (final slot in _slots)
+                      DropdownMenuItem<String>(
+                        value: slot['start'] as String,
+                        enabled: slot['available'] == true,
+                        child: Text(
+                          '${slot['start']}-${slot['end']}${slot['available'] == true ? '' : ' (booked)'}',
+                        ),
+                      ),
+                  ],
+                  validator: (value) => value == null ? labels.fieldRequired : null,
+                  onChanged: (value) => setState(() => _selectedSlot = value),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(

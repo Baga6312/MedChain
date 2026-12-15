@@ -1,3 +1,6 @@
+from datetime import timedelta
+
+from django.utils import timezone
 from rest_framework import serializers
 
 from .models import (
@@ -8,6 +11,15 @@ from .models import (
     TreatmentEvent,
     TreatmentPhase,
 )
+
+# Fixed 2h consultation slots (clinic local/server time). Lunch 12:00-14:00.
+SLOT_HOURS = {8, 10, 14, 16}
+SLOT_DURATION = timedelta(hours=2)
+
+
+def appointment_slot_end(start):
+    return start + SLOT_DURATION
+
 
 
 class DoctorSerializer(serializers.ModelSerializer):
@@ -46,34 +58,24 @@ class AppointmentSerializer(serializers.ModelSerializer):
         }
 
     def validate(self, attrs):
-        """Enforce the two appointment rules for every write.
+        """Enforce appointment invariants for every write.
 
-        Both rules previously lived in the viewset. They are data invariants,
-        not HTTP concerns, and validate() runs for create, update and partial
-        update -- the previous split put them in create() and update() with
-        different code, and update() never checked the second rule at all.
+        Rules:
+        1) Patient is assigned to at most one doctor.
+        2) Patient cannot have two active (pending/on-going) appointments with same doctor.
+        3) Booking must be Mon-Fri on a fixed 2h slot (lunch break blocked).
+        4) Same doctor cannot be booked twice for the same slot.
 
-        Rule 1: a patient is assigned to at most one doctor. An appointment
-        that changes the doctor re-checks every other appointment for that
-        patient.
-
-        Rule 2: a patient cannot have two active (pending or on-going)
-        appointments with the same doctor.
-
-        On update, the appointment being edited is excluded from both lookups.
-        Without that exclusion a no-op PUT -- resubmitting the row unchanged --
-        would find the row itself and reject itself.
+        On update the current row is excluded from conflict lookups.
         """
         attrs = super().validate(attrs)
 
-        # A PATCH may supply only one of these, so fall back to the instance
-        # being edited. Without this, a partial update of `date` alone would
-        # validate against patient=None and match every appointment in the table.
         instance = getattr(self, "instance", None)
         patient = attrs.get("patient", getattr(instance, "patient", None))
         doctor = attrs.get("doctor", getattr(instance, "doctor", None))
+        date = attrs.get("date", getattr(instance, "date", None))
+        status_value = attrs.get("status", getattr(instance, "status", None))
         if patient is None or doctor is None:
-            # Missing on create, or unset: field validation already reported it.
             return attrs
 
         others = Appointment.objects.filter(patient=patient)
@@ -85,10 +87,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
                 {"doctor": "This patient is already assigned to a different doctor."}
             )
 
-        active_statuses = [
-            Appointment.Status.PENDING,
-            Appointment.Status.ON_GOING,
-        ]
+        active_statuses = [Appointment.Status.PENDING, Appointment.Status.ON_GOING]
         if others.filter(doctor=doctor, status__in=active_statuses).exists():
             raise serializers.ValidationError(
                 {
@@ -98,6 +97,31 @@ class AppointmentSerializer(serializers.ModelSerializer):
                     )
                 }
             )
+
+        # Slot rules apply when booking datetime is provided/changed.
+        date_changed = "date" in attrs or instance is None
+        if date is not None and date_changed:
+            local = timezone.localtime(date) if timezone.is_aware(date) else date
+            if local.weekday() >= 5:
+                raise serializers.ValidationError({"date": "Appointments are available Monday to Friday only."})
+            if local.minute != 0 or local.second != 0 or local.microsecond != 0 or local.hour not in SLOT_HOURS:
+                raise serializers.ValidationError({"date": "Select a valid 2-hour slot (08:00, 10:00, 14:00, 16:00)."})
+
+            # Normalize to aware slot start for conflict comparison.
+            if timezone.is_naive(local):
+                local = timezone.make_aware(local, timezone.get_current_timezone())
+            attrs["date"] = local
+            slot_start = local
+            conflicts = Appointment.objects.filter(
+                doctor=doctor,
+                status__in=active_statuses,
+                date=slot_start,
+            )
+            if instance is not None:
+                conflicts = conflicts.exclude(pk=instance.pk)
+            # Only active appointments block a slot.
+            if status_value in active_statuses and conflicts.exists():
+                raise serializers.ValidationError({"date": "This slot is already booked."})
 
         return attrs
 

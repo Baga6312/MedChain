@@ -61,7 +61,9 @@ MedChain cold start (back -> front)
   flutter test
 
 12) Demo accounts (seeded by backend)
-  Patient: demo.patient@medchain.local / LocalDemo123!
+  Admin:   admin@medchain.local / <MEDCHAIN_ADMIN_PASSWORD>
+  Patient: demo.patient@medchain.local / <MEDCHAIN_DEMO_PASSWORD>
+  Doctor:  demo.doctor@medchain.local / <MEDCHAIN_DEMO_PASSWORD>
   Doctor:  demo.doctor@medchain.local / <MEDCHAIN_DEMO_PASSWORD>
 
 Notes

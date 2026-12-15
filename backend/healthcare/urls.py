@@ -24,6 +24,7 @@ from .views import (
     treatment_phase_list,
     treatment_integrity,
     treatment_timeline,
+    appointment_slots,
 )
 
 doctor_list = DoctorViewSet.as_view({
@@ -89,6 +90,7 @@ urlpatterns = [
     path("auth/google/login/", google_login, name="google-login"),
     path("auth/google/callback/", google_callback, name="google-callback"),
     path("appointments/", appointment_list, name="appointment-list"),
+    path("appointments/slots/", appointment_slots, name="appointment-slots"),
     path("appointments/<int:pk>/", appointment_detail, name="appointment-detail"),
     path("patients/", patient_list, name="patient-list"),
     path("patients/<int:pk>/", patient_detail, name="patient-detail"),
