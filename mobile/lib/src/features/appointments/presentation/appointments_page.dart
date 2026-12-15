@@ -53,37 +53,15 @@ class AppointmentsPage extends ConsumerStatefulWidget {
   ConsumerState<AppointmentsPage> createState() => _AppointmentsPageState();
 }
 
-class _AppointmentsPageState extends ConsumerState<AppointmentsPage>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabs;
-
-  @override
-  void initState() {
-    super.initState();
-    _tabs = TabController(length: 2, vsync: this);
-  }
-
-  @override
-  void dispose() {
-    _tabs.dispose();
-    super.dispose();
-  }
+class _AppointmentsPageState extends ConsumerState<AppointmentsPage> {
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
     final labels = AppLocalizations.of(context)!;
     final isDoctor = ref.watch(sessionProvider).valueOrNull?.role == 'doctor';
     return Scaffold(
-      appBar: AppBar(
-        title: Text(labels.appointments),
-        bottom: TabBar(
-          controller: _tabs,
-          tabs: [
-            Tab(text: labels.upcoming),
-            Tab(text: labels.past),
-          ],
-        ),
-      ),
+      appBar: AppBar(title: Text(labels.appointments)),
       floatingActionButton: isDoctor
           ? null
           : FloatingActionButton(
@@ -91,11 +69,20 @@ class _AppointmentsPageState extends ConsumerState<AppointmentsPage>
               tooltip: labels.newAppointment,
               child: const Icon(Icons.add),
             ),
-      body: TabBarView(
-        controller: _tabs,
-        children: const [
-          _AppointmentList(upcoming: true),
-          _AppointmentList(upcoming: false),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: TextField(
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: isDoctor ? labels.patients : labels.doctors,
+                border: const OutlineInputBorder(),
+              ),
+              onChanged: (value) => setState(() => _query = value.trim().toLowerCase()),
+            ),
+          ),
+          Expanded(child: _AppointmentList(query: _query)),
         ],
       ),
     );
@@ -103,9 +90,9 @@ class _AppointmentsPageState extends ConsumerState<AppointmentsPage>
 }
 
 class _AppointmentList extends ConsumerWidget {
-  const _AppointmentList({required this.upcoming});
+  const _AppointmentList({required this.query});
 
-  final bool upcoming;
+  final String query;
 
   (String, Color) _statusStyle(String status) {
     switch (status) {
@@ -184,14 +171,16 @@ class _AppointmentList extends ConsumerWidget {
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (_, __) => Center(child: Text(labels.error)),
       data: (items) {
-        final now = DateTime.now();
         final filtered = items.where((a) {
-          final dt = DateTime.tryParse(a.date);
-          final isPast = dt != null && dt.isBefore(DateTime(now.year, now.month, now.day));
-          final cancelled = a.status == 'cancelled' || a.status == 'completed';
-          if (upcoming) return !isPast && !cancelled;
-          return isPast || cancelled;
-        }).toList();
+          if (query.isEmpty) return true;
+          final hay = '${a.patientName} ${a.doctorName} ${a.notes} ${a.status}'.toLowerCase();
+          return hay.contains(query);
+        }).toList()
+          ..sort((a, b) {
+            final da = DateTime.tryParse(a.date) ?? DateTime(0);
+            final db = DateTime.tryParse(b.date) ?? DateTime(0);
+            return db.compareTo(da); // newest first
+          });
         if (filtered.isEmpty) return Center(child: Text(labels.empty));
         return RefreshIndicator(
           onRefresh: () => ref.refresh(appointmentsProvider.future),
