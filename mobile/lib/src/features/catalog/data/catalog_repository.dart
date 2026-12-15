@@ -15,6 +15,12 @@ class Doctor {
   final int id;
   final String name;
   final String specialty;
+
+  @override
+  bool operator ==(Object other) => other is Doctor && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
 }
 
 class MedicalRecord {

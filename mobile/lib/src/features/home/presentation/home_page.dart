@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -243,14 +245,21 @@ class _UserAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final imageUrl = path.isEmpty
+    final isNetwork = path.startsWith('http');
+    final isLocalFile = !isNetwork && path.isNotEmpty && (path.startsWith('/data/') || path.startsWith('/storage/') || path.contains('/app_flutter/'));
+    final imageUrl = path.isEmpty || isLocalFile
         ? null
-        : path.startsWith('http')
+        : isNetwork
             ? path
             : '${ApiConfig.baseUrl.replaceFirst('/api', '')}$path';
+    final ImageProvider? provider = path.isEmpty
+        ? null
+        : isLocalFile
+            ? FileImage(File(path))
+            : NetworkImage(imageUrl!);
     return CircleAvatar(
-      backgroundImage: imageUrl == null ? null : NetworkImage(imageUrl),
-      child: imageUrl == null ? const Icon(Icons.person) : null,
+      backgroundImage: provider,
+      child: provider == null ? const Icon(Icons.person) : null,
     );
   }
 }

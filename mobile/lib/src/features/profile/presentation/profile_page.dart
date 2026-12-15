@@ -198,15 +198,18 @@ class _ProfileAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isLocal = path.isNotEmpty && !path.startsWith('http') && !path.startsWith('/');
+    final isNetwork = path.startsWith('http');
+    final isLocalFile = !isNetwork && path.isNotEmpty && (path.startsWith('/data/') || path.startsWith('/storage/') || path.contains('/app_flutter/'));
     final imageUrl = path.isEmpty
         ? null
-        : path.startsWith('http')
+        : isNetwork
             ? path
-            : '${ApiConfig.baseUrl.replaceFirst('/api', '')}$path';
+            : isLocalFile
+                ? null
+                : '${ApiConfig.baseUrl.replaceFirst('/api', '')}$path';
     final ImageProvider? provider = path.isEmpty
         ? null
-        : isLocal
+        : isLocalFile
             ? FileImage(File(path))
             : NetworkImage(imageUrl!);
     return CircleAvatar(

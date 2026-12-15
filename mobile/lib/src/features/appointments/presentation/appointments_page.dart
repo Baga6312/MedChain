@@ -148,11 +148,18 @@ class _NewAppointmentPageState extends ConsumerState<NewAppointmentPage> {
   final _formKey = GlobalKey<FormState>();
   final _date = TextEditingController();
   final _reason = TextEditingController();
+  late final Future<List<Doctor>> _doctorsFuture;
   Doctor? _selectedDoctor;
   String? _selectedSlot;
   List<Map<String, dynamic>> _slots = const [];
   bool _loadingSlots = false;
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _doctorsFuture = ref.read(catalogRepositoryProvider).doctors();
+  }
 
   @override
   void dispose() {
@@ -263,7 +270,7 @@ class _NewAppointmentPageState extends ConsumerState<NewAppointmentPage> {
     return Scaffold(
       appBar: AppBar(title: Text(labels.newAppointment)),
       body: FutureBuilder<List<Doctor>>(
-        future: ref.read(catalogRepositoryProvider).doctors(),
+        future: _doctorsFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
