@@ -103,25 +103,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
         if patient is None or doctor is None:
             return attrs
 
-        others = Appointment.objects.filter(patient=patient)
-        if instance is not None:
-            others = others.exclude(pk=instance.pk)
-
-        if others.exclude(doctor=doctor).exists():
-            raise serializers.ValidationError(
-                {"doctor": "This patient is already assigned to a different doctor."}
-            )
-
         active_statuses = [Appointment.Status.PENDING, Appointment.Status.ON_GOING]
-        if others.filter(doctor=doctor, status__in=active_statuses).exists():
-            raise serializers.ValidationError(
-                {
-                    "doctor": (
-                        "This patient already has an ongoing appointment "
-                        "with this doctor."
-                    )
-                }
-            )
 
         # Slot rules apply when booking datetime is provided/changed.
         date_changed = "date" in attrs or instance is None
