@@ -60,5 +60,14 @@ class FirestoreRepository {
         .snapshots();
   }
 
+  // Stores profile extras (avatar URL) in Firestore; backend remains source
+  // of truth for identity fields.
+  Future<void> saveProfile(String uid, Map<String, dynamic> data) {
+    return FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .set(data, SetOptions(merge: true));
+  }
+
   bool get isAvailable => FirebaseService.isAvailable;
 }

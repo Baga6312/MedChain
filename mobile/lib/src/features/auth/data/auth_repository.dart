@@ -1,10 +1,12 @@
 import 'package:dio/dio.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import 'package:medchain_mobile/src/features/auth/domain/auth_user.dart';
+import 'package:medchain_mobile/src/shared/services/firebase_service.dart';
 
 class AuthException implements Exception {
   const AuthException(this.message);
@@ -116,6 +118,18 @@ class AuthRepository {
     final idToken = authentication.idToken;
     if (idToken == null || idToken.isEmpty) {
       throw const AuthException('Google did not return an ID token.');
+    }
+    // Firebase session is needed for Firestore (keyed by Firebase UID).
+    if (FirebaseService.isAvailable) {
+      try {
+        final credential = GoogleAuthProvider.credential(
+          idToken: idToken,
+          accessToken: authentication.accessToken,
+        );
+        await FirebaseAuth.instance.signInWithCredential(credential);
+      } catch (error) {
+        debugPrint('MedChain Google OAuth: Firebase sign-in skipped: $error');
+      }
     }
     try {
       debugPrint('MedChain Google OAuth: exchanging ID token with backend');

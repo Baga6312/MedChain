@@ -81,24 +81,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   Future<void> _googleSignIn() async {
-    if (FirebaseService.isAvailable) {
-      try {
-        await FirebaseAuthService().signInWithGoogle();
-      } catch (error) {
-        if (!mounted) return;
-        await showAuthError(context, firebaseErrorMessage(error));
-        return;
-      }
-    }
+    // Repository does one Google picker, signs Firebase for Firestore, then
+    // exchanges the ID token with the backend for the API session.
     await ref.read(sessionProvider.notifier).loginWithGoogle();
     if (!mounted) return;
     final error = ref.read(sessionProvider).error;
     if (error != null) {
-    await showAuthError(
-      context,
-      error is AuthException ? error.message : 'Google sign-in failed.',
-    );
-    return;
+      await showAuthError(
+        context,
+        error is AuthException ? error.message : 'Google sign-in failed.',
+      );
+      return;
     }
     context.goNamed('home');
   }
