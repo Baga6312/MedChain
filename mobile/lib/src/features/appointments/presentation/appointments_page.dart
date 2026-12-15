@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:medchain_mobile/l10n/generated/app_localizations.dart';
 import 'package:medchain_mobile/src/features/auth/presentation/session_provider.dart';
+import 'package:medchain_mobile/src/features/home/presentation/home_page.dart';
 import 'package:medchain_mobile/src/features/catalog/data/catalog_repository.dart';
 import 'package:medchain_mobile/src/shared/network/api_client.dart';
 import 'package:medchain_mobile/src/shared/services/ad_service.dart';
@@ -13,10 +14,12 @@ import 'package:medchain_mobile/src/shared/services/firestore_repository.dart';
 import 'package:medchain_mobile/src/shared/services/push_service.dart';
 
 class Appointment {
-  const Appointment({required this.id, required this.patientName, required this.doctorName, required this.date, required this.notes, required this.status});
+  const Appointment({required this.id, required this.patientId, required this.doctorId, required this.patientName, required this.doctorName, required this.date, required this.notes, required this.status});
 
   factory Appointment.fromJson(Map<String, dynamic> json) => Appointment(
         id: json['id'] as int? ?? 0,
+        patientId: json['patient'] as int? ?? 0,
+        doctorId: json['doctor'] as int? ?? 0,
         patientName: (json['patient_name'] ?? json['patient'] ?? '').toString(),
         doctorName: (json['doctor_name'] ?? json['doctor'] ?? '').toString(),
         date: (json['date'] ?? '').toString(),
@@ -25,6 +28,8 @@ class Appointment {
       );
 
   final int id;
+  final int patientId;
+  final int doctorId;
   final String patientName;
   final String doctorName;
   final String date;
@@ -117,6 +122,41 @@ class _AppointmentList extends ConsumerWidget {
     }
   }
 
+  Future<void> _createTreatment(BuildContext context, WidgetRef ref, Appointment a) async {
+    final labels = AppLocalizations.of(context)!;
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (context) {
+        final controller = TextEditingController();
+        return AlertDialog(
+          title: Text(labels.treatments),
+          content: TextField(
+            controller: controller,
+            decoration: InputDecoration(labelText: labels.reason),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: Text(MaterialLocalizations.of(context).cancelButtonLabel)),
+            FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: Text(labels.confirm)),
+          ],
+        );
+      },
+    );
+    if (reason == null || reason.isEmpty) return;
+    try {
+      await ref.read(apiClientProvider).post('/treatment-episodes/', data: {
+        'patient': a.patientId,
+        'doctor': a.doctorId,
+        'reason': reason,
+      });
+      ref.invalidate(episodesProvider);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(labels.updated)));
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${labels.error}: $error')));
+    }
+  }
+
   Future<void> _setStatus(BuildContext context, WidgetRef ref, int id, String status) async {
     final labels = AppLocalizations.of(context)!;
     try {
@@ -162,8 +202,10 @@ class _AppointmentList extends ConsumerWidget {
               final canCancel = a.status == 'pending' || a.status == 'on_going';
               final canAccept = isDoctor && a.status == 'pending';
               final canComplete = isDoctor && a.status == 'on_going';
+              final canAddTreatment = isDoctor && a.status == 'on_going';
               final actions = <PopupMenuEntry<String>>[
                 if (canAccept) const PopupMenuItem(value: 'on_going', child: Text('Accept')),
+                if (canAddTreatment) const PopupMenuItem(value: 'treatment', child: Text('Add treatment')),
                 if (canComplete) const PopupMenuItem(value: 'completed', child: Text('Complete')),
                 if (canCancel) const PopupMenuItem(value: 'cancelled', child: Text('Cancel')),
               ];
@@ -186,7 +228,13 @@ class _AppointmentList extends ConsumerWidget {
                         children: [
                           statusChip,
                           PopupMenuButton<String>(
-                            onSelected: (value) => _setStatus(context, ref, a.id, value),
+                            onSelected: (value) {
+                              if (value == 'treatment') {
+                                _createTreatment(context, ref, a);
+                              } else {
+                                _setStatus(context, ref, a.id, value);
+                              }
+                            },
                             itemBuilder: (_) => actions,
                           ),
                         ],

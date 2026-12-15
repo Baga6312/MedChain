@@ -297,10 +297,15 @@ class TreatmentEpisodeViewSet(RoleFilteredMixin, StrictCrudMixin, viewsets.Model
         return Response(_episode_data([self.get_object()])[0])
 
     def create(self, request, *args, **kwargs):
-        if getattr(request.user, "profile", None).role != UserProfile.Role.PATIENT:
-            return _bad("Only patients can request a treatment.")
-        patient = Patient.objects.filter(user=request.user).first()
-        doctor = Doctor.objects.filter(pk=request.data.get("doctor")).first()
+        role = getattr(getattr(request.user, "profile", None), "role", None)
+        if role == UserProfile.Role.PATIENT:
+            patient = Patient.objects.filter(user=request.user).first()
+            doctor = Doctor.objects.filter(pk=request.data.get("doctor")).first()
+        elif role == UserProfile.Role.DOCTOR:
+            doctor = Doctor.objects.filter(user=request.user).first()
+            patient = Patient.objects.filter(pk=request.data.get("patient")).first()
+        else:
+            return _bad("Only patients or doctors can create a treatment.")
         if not patient or not doctor:
             return _bad("A valid patient and doctor are required.")
         episode = TreatmentEpisode.objects.create(
@@ -308,6 +313,8 @@ class TreatmentEpisodeViewSet(RoleFilteredMixin, StrictCrudMixin, viewsets.Model
             doctor=doctor,
             reason=str(request.data.get("reason", "")).strip(),
             notes=str(request.data.get("notes", "")).strip(),
+            status=TreatmentEpisode.Status.ACTIVE if role == UserProfile.Role.DOCTOR else TreatmentEpisode.Status.REQUESTED,
+            started_at=timezone.now() if role == UserProfile.Role.DOCTOR else None,
         )
         return Response(_episode_data([episode])[0], status=status.HTTP_201_CREATED)
 
