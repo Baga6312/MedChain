@@ -61,7 +61,13 @@ class DoctorDetailPage extends StatelessWidget {
     final current = doctor ??
         Doctor(id: int.tryParse(doctorId) ?? 0, name: doctorId, specialty: '');
     return Scaffold(
-      appBar: AppBar(title: Text(current.name)),
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/doctors'),
+        ),
+        title: Text(current.name),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [

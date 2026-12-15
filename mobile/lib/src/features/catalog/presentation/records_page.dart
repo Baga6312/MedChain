@@ -12,7 +12,13 @@ class RecordsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final labels = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: Text(labels.records)),
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
+        ),
+        title: Text(labels.records),
+      ),
       body: FutureBuilder<List<MedicalRecord>>(
         future: ref.watch(catalogRepositoryProvider).records(),
         builder: (context, snapshot) {
@@ -66,7 +72,13 @@ class RecordDetailPage extends StatelessWidget {
           createdAt: '',
         );
     return Scaffold(
-      appBar: AppBar(title: Text(item.title)),
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/home/records'),
+        ),
+        title: Text(item.title),
+      ),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Text(item.content.isEmpty ? item.title : item.content),

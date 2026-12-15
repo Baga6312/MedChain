@@ -45,7 +45,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final themeMode = ref.watch(themeModeProvider);
     final locale = ref.watch(localeProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(labels.settings)),
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
+        ),
+        title: Text(labels.settings),
+      ),
       body: ListView(
         children: [
           SwitchListTile(

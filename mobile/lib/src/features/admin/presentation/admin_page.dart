@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:medchain_mobile/l10n/generated/app_localizations.dart';
@@ -13,7 +14,13 @@ class AdminPage extends ConsumerWidget {
     final role = ref.watch(sessionProvider).valueOrNull?.role;
     if (role != 'admin') {
       return Scaffold(
-        appBar: AppBar(title: Text(labels.admin)),
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
+          ),
+          title: Text(labels.admin),
+        ),
         body: Center(child: Text(labels.error)),
       );
     }
@@ -23,7 +30,13 @@ class AdminPage extends ConsumerWidget {
       (Icons.shield_outlined, labels.integrity),
     ];
     return Scaffold(
-      appBar: AppBar(title: Text(labels.admin)),
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
+        ),
+        title: Text(labels.admin),
+      ),
       body: GridView.count(
         crossAxisCount: 2,
         padding: const EdgeInsets.all(16),

@@ -268,7 +268,13 @@ class _NewAppointmentPageState extends ConsumerState<NewAppointmentPage> {
   Widget build(BuildContext context) {
     final labels = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: Text(labels.newAppointment)),
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/appointments'),
+        ),
+        title: Text(labels.newAppointment),
+      ),
       body: FutureBuilder<List<Doctor>>(
         future: _doctorsFuture,
         builder: (context, snapshot) {

@@ -20,7 +20,13 @@ class NotificationsPage extends ConsumerWidget {
         ? const Stream<QuerySnapshot<Map<String, dynamic>>>.empty()
         : ref.watch(firestoreRepositoryProvider).notifications(uid);
     return Scaffold(
-      appBar: AppBar(title: Text(labels.notifications)),
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
+        ),
+        title: Text(labels.notifications),
+      ),
       bottomNavigationBar: const AdBanner(),
       body: Column(
         children: [

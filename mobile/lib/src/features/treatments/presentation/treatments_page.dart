@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:medchain_mobile/l10n/generated/app_localizations.dart';
@@ -12,7 +13,13 @@ class TreatmentsPage extends ConsumerWidget {
     final labels = AppLocalizations.of(context)!;
     final episodes = ref.watch(episodesProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(labels.treatments)),
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
+        ),
+        title: Text(labels.treatments),
+      ),
       body: episodes.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) => Center(child: Text(labels.networkError)),

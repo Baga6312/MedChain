@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -53,26 +52,26 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
-    await ref.read(sessionProvider.notifier).updateProfile(
-          firstName: _firstName.text,
-          lastName: _lastName.text,
-          phone: _phone.text,
-          address: _address.text,
-        );
-    if (!mounted) return;
-    final error = ref.read(sessionProvider).error;
-    setState(() => _saving = false);
-    if (error != null) {
+    try {
+      await ref.read(sessionProvider.notifier).updateProfile(
+            firstName: _firstName.text,
+            lastName: _lastName.text,
+            phone: _phone.text,
+            address: _address.text,
+          );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context)!.updated)),
+      );
+    } catch (error) {
+      if (!mounted) return;
       final labels = AppLocalizations.of(context)!;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(error is AuthException ? error.message : labels.error)),
       );
-      return;
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context)!.updated)),
-    );
-    context.pop();
   }
 
   // Picks a local image and uploads it to backend profile (avatar field).

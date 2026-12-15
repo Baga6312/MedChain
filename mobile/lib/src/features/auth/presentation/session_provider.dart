@@ -58,14 +58,14 @@ class SessionNotifier extends AsyncNotifier<AuthUser?> {
     required String phone,
     required String address,
   }) async {
-    state = await AsyncValue.guard(
-      () => _repository.updateProfile(
-        firstName: firstName,
-        lastName: lastName,
-        phone: phone,
-        address: address,
-      ),
+    // Update user on success; keep current session on failure (no logout).
+    final user = await _repository.updateProfile(
+      firstName: firstName,
+      lastName: lastName,
+      phone: phone,
+      address: address,
     );
+    state = AsyncData(user);
   }
 
   void setUser(AuthUser user) {
