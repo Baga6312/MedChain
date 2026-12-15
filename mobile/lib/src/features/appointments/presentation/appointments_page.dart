@@ -102,6 +102,24 @@ class _AppointmentList extends ConsumerWidget {
 
   final bool upcoming;
 
+  Future<void> _cancel(BuildContext context, WidgetRef ref, int id) async {
+    final labels = AppLocalizations.of(context)!;
+    try {
+      await ref.read(apiClientProvider).patch('/appointments/$id/', data: {'status': 'cancelled'});
+      ref.invalidate(appointmentsProvider);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(labels.updated)));
+    } catch (error) {
+      if (!context.mounted) return;
+      String message = '$error';
+      if (error is DioException) {
+        final data = error.response?.data;
+        if (data is Map && data['detail'] is String) message = data['detail'] as String;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${labels.error}: $message')));
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final labels = AppLocalizations.of(context)!;
@@ -114,7 +132,9 @@ class _AppointmentList extends ConsumerWidget {
         final filtered = items.where((a) {
           final dt = DateTime.tryParse(a.date);
           final isPast = dt != null && dt.isBefore(DateTime(now.year, now.month, now.day));
-          return upcoming ? !isPast : isPast;
+          final cancelled = a.status == 'cancelled' || a.status == 'completed';
+          if (upcoming) return !isPast && !cancelled;
+          return isPast || cancelled;
         }).toList();
         if (filtered.isEmpty) return Center(child: Text(labels.empty));
         return RefreshIndicator(
@@ -123,12 +143,19 @@ class _AppointmentList extends ConsumerWidget {
             itemCount: filtered.length,
             itemBuilder: (context, index) {
               final a = filtered[index];
+              final canCancel = a.status == 'pending' || a.status == 'on_going';
               return ListTile(
                 leading: const Icon(Icons.event_available_outlined),
                 title: Text(a.doctorName.isEmpty ? a.patientName : a.doctorName),
                 subtitle: Text('${a.date} - ${a.notes}${a.patientName.isNotEmpty && a.doctorName.isNotEmpty ? '\n${a.patientName}' : ''}'),
                 isThreeLine: a.patientName.isNotEmpty && a.doctorName.isNotEmpty,
-                trailing: Chip(label: Text(a.status)),
+                trailing: canCancel
+                    ? IconButton(
+                        icon: const Icon(Icons.cancel_outlined),
+                        tooltip: 'Cancel',
+                        onPressed: () => _cancel(context, ref, a.id),
+                      )
+                    : Chip(label: Text(a.status)),
               );
             },
           ),

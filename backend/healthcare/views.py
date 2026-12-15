@@ -153,7 +153,7 @@ class AppointmentViewSet(RoleFilteredMixin, StrictCrudMixin, viewsets.ModelViewS
 
     queryset = Appointment.objects.all()
     serializer_class = AppointmentSerializer
-    http_method_names = ["get", "post", "put", "delete"]
+    http_method_names = ["get", "post", "put", "patch", "delete"]
 
     not_found_message = "Appointment not found."
     deleted_message = None  # 204 No Content
@@ -183,6 +183,25 @@ class AppointmentViewSet(RoleFilteredMixin, StrictCrudMixin, viewsets.ModelViewS
                     status=status.HTTP_403_FORBIDDEN,
                 )
         return super(RoleFilteredMixin, self).create(request, *args, **kwargs)
+
+    def partial_update(self, request, *args, **kwargs):
+        # Admins keep full access; patient/doctor can only cancel own appointment.
+        if _is_admin(request.user):
+            return super(RoleFilteredMixin, self).partial_update(request, *args, **kwargs)
+        appt = self.get_object()
+        patient = Patient.objects.filter(user=request.user).first()
+        doctor = Doctor.objects.filter(user=request.user).first()
+        owns = (patient and appt.patient_id == patient.pk) or (
+            doctor and appt.doctor_id == doctor.pk
+        )
+        if not owns:
+            return Response({"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN)
+        if set(request.data.keys()) != {"status"} or request.data.get("status") != Appointment.Status.CANCELLED:
+            return Response({"detail": "Only cancellation is allowed."}, status=status.HTTP_400_BAD_REQUEST)
+        serializer = self.get_serializer(appt, data={"status": Appointment.Status.CANCELLED}, partial=True)
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+        return Response(serializer.data)
 
 
 SLOT_HOURS = (8, 10, 14, 16)

@@ -113,6 +113,7 @@ class Appointment(models.Model):
         PENDING = "pending", "Pending"
         ON_GOING = "on_going", "On going"
         COMPLETED = "completed", "Completed"
+        CANCELLED = "cancelled", "Cancelled"
 
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name="appointments")
     doctor = models.ForeignKey(Doctor, on_delete=models.CASCADE, related_name="appointments")
