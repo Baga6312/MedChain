@@ -27,11 +27,12 @@ class DoctorSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Doctor
-        fields = ["id", "name", "specialty", "avatar_url"]
+        fields = ["id", "name", "specialty", "phone", "avatar_url"]
         read_only_fields = ["id", "avatar_url"]
         extra_kwargs = {
             "name": {"required": True},
             "specialty": {"required": True},
+            "phone": {"required": False, "allow_blank": True},
         }
 
     def get_avatar_url(self, obj):

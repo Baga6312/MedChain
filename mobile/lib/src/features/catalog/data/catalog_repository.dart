@@ -4,18 +4,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:medchain_mobile/src/shared/network/api_client.dart';
 
 class Doctor {
-  const Doctor({required this.id, required this.name, required this.specialty, this.avatarUrl = ''});
+  const Doctor({required this.id, required this.name, required this.specialty, this.phone = '', this.avatarUrl = ''});
 
   factory Doctor.fromJson(Map<String, dynamic> json) => Doctor(
         id: json['id'] as int? ?? 0,
         name: json['name'] as String? ?? '',
         specialty: json['specialty'] as String? ?? '',
+        phone: json['phone'] as String? ?? '',
         avatarUrl: json['avatar_url'] as String? ?? '',
       );
 
   final int id;
   final String name;
   final String specialty;
+  final String phone;
   final String avatarUrl;
 
   @override
