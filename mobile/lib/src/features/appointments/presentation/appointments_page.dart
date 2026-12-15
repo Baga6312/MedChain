@@ -165,6 +165,21 @@ class _NewAppointmentPageState extends ConsumerState<NewAppointmentPage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  // Native picker avoids manual format errors and respects the device locale.
+  Future<void> _pickDate(BuildContext context) async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: now,
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 2),
+    );
+    if (picked != null) {
+      _date.text =
+          '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final labels = AppLocalizations.of(context)!;
@@ -203,7 +218,14 @@ class _NewAppointmentPageState extends ConsumerState<NewAppointmentPage> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _date,
-                  decoration: const InputDecoration(labelText: 'YYYY-MM-DD'),
+                  readOnly: true,
+                  decoration: InputDecoration(
+                    labelText: labels.date,
+                    // Native picker fills an ISO date; no manual format to localise.
+                    prefixIcon: const Icon(Icons.calendar_today_outlined),
+                    suffixIcon: const Icon(Icons.expand_more),
+                  ),
+                  onTap: () => _pickDate(context),
                   validator: (value) => value == null || value.isEmpty
                       ? labels.fieldRequired
                       : null,

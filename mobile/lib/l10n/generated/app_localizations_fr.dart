@@ -189,5 +189,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noResults => 'Aucun resultat.';
 
   @override
+  String get date => 'Date';
+
+  @override
   String get networkError => 'Impossible de joindre le serveur.';
 }

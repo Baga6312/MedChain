@@ -190,5 +190,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noResults => 'No results.';
 
   @override
+  String get date => 'Date';
+
+  @override
   String get networkError => 'Unable to reach the server.';
 }

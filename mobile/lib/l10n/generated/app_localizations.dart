@@ -454,6 +454,12 @@ abstract class AppLocalizations {
   /// **'No results.'**
   String get noResults;
 
+  /// No description provided for @date.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get date;
+
   /// No description provided for @networkError.
   ///
   /// In en, this message translates to:

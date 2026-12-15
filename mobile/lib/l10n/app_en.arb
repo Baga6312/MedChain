@@ -58,5 +58,6 @@
   "splashTagline": "Secure, verifiable healthcare.",
   "appointmentCreated": "Appointment confirmed. A notification was sent.",
   "noResults": "No results.",
+  "date": "Date",
   "networkError": "Unable to reach the server."
 }

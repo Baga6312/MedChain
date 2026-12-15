@@ -187,5 +187,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noResults => 'لا توجد نتائج';
 
   @override
+  String get date => 'التاريخ';
+
+  @override
   String get networkError => 'تعذر الوصول إلى الخادم';
 }

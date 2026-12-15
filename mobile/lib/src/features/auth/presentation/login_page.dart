@@ -59,6 +59,20 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       );
       return;
     }
+    // Firestore is keyed by the Firebase UID. Backend demo accounts have no
+    // Firebase counterpart, so create one after the authoritative login.
+    if (FirebaseService.isAvailable &&
+        FirebaseAuthService().currentUser == null) {
+      try {
+        await FirebaseAuthService().registerWithEmail(
+          email: _emailController.text,
+          password: _passwordController.text,
+        );
+      } catch (error) {
+        debugPrint('Firebase account setup skipped: ${firebaseErrorMessage(error)}');
+      }
+    }
+    if (!mounted) return;
     context.goNamed('home');
   }
 

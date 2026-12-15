@@ -58,5 +58,6 @@
   "splashTagline": "Des soins securises et verifiables.",
   "appointmentCreated": "Rendez-vous confirme. Une notification a ete envoyee.",
   "noResults": "Aucun resultat.",
+  "date": "Date",
   "networkError": "Impossible de joindre le serveur."
 }

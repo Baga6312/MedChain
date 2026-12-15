@@ -103,16 +103,47 @@ class _HomePageState extends ConsumerState<HomePage> {
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
-            UserAccountsDrawerHeader(
-              accountName: Text(user?.displayName ?? 'MedChain user'),
-              accountEmail: Text(user?.email ?? ''),
-              currentAccountPicture: _UserAvatar(user?.avatarUrl ?? '', user?.displayName ?? ''),
-            ),
-            ListTile(
-              leading: const Icon(Icons.medical_information_outlined),
-              title: Text(isDoctor ? labels.doctors : labels.treatments),
-              selected: true,
-              onTap: () => Navigator.pop(context),
+            // DrawerHeader colors come from the active color scheme so text
+            // stays readable in both light and dark themes.
+            DrawerHeader(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primaryContainer,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  _UserAvatar(
+                    user?.avatarUrl ?? '',
+                    user?.displayName ?? '',
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          user?.displayName ?? 'MedChain user',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onPrimaryContainer,
+                              ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          user?.email ?? '',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onPrimaryContainer,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
             for (final entry in [
               (Icons.favorite_outline, labels.treatments, '/home/treatments'),
