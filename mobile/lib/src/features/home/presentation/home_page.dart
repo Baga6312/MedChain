@@ -151,7 +151,8 @@ class _HomePageState extends ConsumerState<HomePage> {
               (Icons.calendar_month_outlined, labels.appointments, '/appointments'),
               (Icons.notifications_outlined, labels.notifications, '/notifications'),
               (Icons.settings_outlined, labels.settings, '/settings'),
-              (Icons.admin_panel_settings_outlined, labels.admin, '/admin'),
+              if (user?.role == 'admin')
+                (Icons.admin_panel_settings_outlined, labels.admin, '/admin'),
             ])
               ListTile(
                 leading: Icon(entry.$1),

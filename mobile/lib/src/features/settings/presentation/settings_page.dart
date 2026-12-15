@@ -95,12 +95,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               child: const Text('Save API URL'),
             ),
           ),
+          if (ref.watch(sessionProvider).valueOrNull?.role == 'admin') ...[
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.admin_panel_settings_outlined),
+              title: Text(labels.admin),
+              onTap: () => context.go('/admin'),
+            ),
+          ],
           const Divider(),
-          ListTile(
-            leading: const Icon(Icons.admin_panel_settings_outlined),
-            title: Text(labels.admin),
-            onTap: () => context.go('/admin'),
-          ),
           ListTile(
             leading: const Icon(Icons.logout),
             title: Text(labels.signOut),
