@@ -191,4 +191,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get networkError => 'تعذر الوصول إلى الخادم';
+
+  @override
+  String get patients => 'المرضى';
 }

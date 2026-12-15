@@ -59,5 +59,6 @@
   "appointmentCreated": "تم تأكيد الموعد وإرسال إشعار",
   "noResults": "لا توجد نتائج",
   "date": "التاريخ",
-  "networkError": "تعذر الوصول إلى الخادم"
+  "networkError": "تعذر الوصول إلى الخادم",
+  "patients": "المرضى"
 }

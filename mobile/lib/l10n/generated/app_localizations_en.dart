@@ -194,4 +194,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get networkError => 'Unable to reach the server.';
+
+  @override
+  String get patients => 'Patients';
 }

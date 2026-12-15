@@ -10,6 +10,7 @@ import 'package:medchain_mobile/src/features/auth/presentation/register_page.dar
 import 'package:medchain_mobile/src/features/auth/presentation/session_provider.dart';
 import 'package:medchain_mobile/src/features/catalog/data/catalog_repository.dart';
 import 'package:medchain_mobile/src/features/catalog/presentation/doctors_page.dart';
+import 'package:medchain_mobile/src/features/catalog/presentation/patients_page.dart';
 import 'package:medchain_mobile/src/features/catalog/presentation/records_page.dart';
 import 'package:medchain_mobile/src/features/home/presentation/home_page.dart';
 import 'package:medchain_mobile/src/features/notifications/presentation/notifications_page.dart';
@@ -129,7 +130,10 @@ class MedChainApp extends ConsumerWidget {
                 GoRoute(
                   path: '/doctors',
                   name: 'doctors',
-                  builder: (context, state) => const DoctorsPage(),
+                  builder: (context, state) {
+                    final isDoctor = ref.watch(sessionProvider).valueOrNull?.role == 'doctor';
+                    return isDoctor ? const PatientsPage() : const DoctorsPage();
+                  },
                   routes: [
                     GoRoute(
                       path: ':id',
@@ -183,14 +187,15 @@ class MedChainApp extends ConsumerWidget {
   }
 }
 
-class MainShell extends StatelessWidget {
+class MainShell extends ConsumerWidget {
   const MainShell(this.navigationShell, {super.key});
 
   final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final labels = AppLocalizations.of(context)!;
+    final isDoctor = ref.watch(sessionProvider).valueOrNull?.role == 'doctor';
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: BottomNavigationBar(
@@ -210,8 +215,8 @@ class MainShell extends StatelessWidget {
             label: labels.appointments,
           ),
           BottomNavigationBarItem(
-            icon: const Icon(Icons.medical_information_outlined),
-            label: labels.doctors,
+            icon: Icon(isDoctor ? Icons.people_outline : Icons.medical_information_outlined),
+            label: isDoctor ? labels.patients : labels.doctors,
           ),
           BottomNavigationBarItem(
             icon: const Icon(Icons.person_outline),

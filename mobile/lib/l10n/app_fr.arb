@@ -59,5 +59,6 @@
   "appointmentCreated": "Rendez-vous confirme. Une notification a ete envoyee.",
   "noResults": "Aucun resultat.",
   "date": "Date",
-  "networkError": "Impossible de joindre le serveur."
+  "networkError": "Impossible de joindre le serveur.",
+  "patients": "Patients"
 }

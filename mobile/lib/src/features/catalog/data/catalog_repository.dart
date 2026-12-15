@@ -44,6 +44,20 @@ class MedicalRecord {
   final String createdAt;
 }
 
+class Patient {
+  const Patient({required this.id, required this.name, required this.phone});
+
+  factory Patient.fromJson(Map<String, dynamic> json) => Patient(
+        id: json['id'] as int? ?? 0,
+        name: json['name'] as String? ?? '',
+        phone: json['phone'] as String? ?? '',
+      );
+
+  final int id;
+  final String name;
+  final String phone;
+}
+
 class CatalogRepository {
   const CatalogRepository(this._client);
 
@@ -62,6 +76,14 @@ class CatalogRepository {
     return (response.data ?? const [])
         .whereType<Map<String, dynamic>>()
         .map(MedicalRecord.fromJson)
+        .toList();
+  }
+
+  Future<List<Patient>> patients() async {
+    final response = await _client.get<List<dynamic>>('/patients/');
+    return (response.data ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(Patient.fromJson)
         .toList();
   }
 }

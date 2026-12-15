@@ -59,5 +59,6 @@
   "appointmentCreated": "Appointment confirmed. A notification was sent.",
   "noResults": "No results.",
   "date": "Date",
-  "networkError": "Unable to reach the server."
+  "networkError": "Unable to reach the server.",
+  "patients": "Patients"
 }
