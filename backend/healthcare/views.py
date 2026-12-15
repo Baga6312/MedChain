@@ -185,20 +185,25 @@ class AppointmentViewSet(RoleFilteredMixin, StrictCrudMixin, viewsets.ModelViewS
         return super(RoleFilteredMixin, self).create(request, *args, **kwargs)
 
     def partial_update(self, request, *args, **kwargs):
-        # Admins keep full access; patient/doctor can only cancel own appointment.
+        # Admin full access; patient can cancel; assigned doctor can accept/complete/cancel.
         if _is_admin(request.user):
             return super(RoleFilteredMixin, self).partial_update(request, *args, **kwargs)
         appt = self.get_object()
         patient = Patient.objects.filter(user=request.user).first()
         doctor = Doctor.objects.filter(user=request.user).first()
-        owns = (patient and appt.patient_id == patient.pk) or (
-            doctor and appt.doctor_id == doctor.pk
-        )
-        if not owns:
+        is_patient_owner = patient and appt.patient_id == patient.pk
+        is_doctor_owner = doctor and appt.doctor_id == doctor.pk
+        if not (is_patient_owner or is_doctor_owner):
             return Response({"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN)
-        if set(request.data.keys()) != {"status"} or request.data.get("status") != Appointment.Status.CANCELLED:
-            return Response({"detail": "Only cancellation is allowed."}, status=status.HTTP_400_BAD_REQUEST)
-        serializer = self.get_serializer(appt, data={"status": Appointment.Status.CANCELLED}, partial=True)
+
+        requested_status = request.data.get("status")
+        allowed = {Appointment.Status.CANCELLED}
+        if is_doctor_owner:
+            allowed.update({Appointment.Status.ON_GOING, Appointment.Status.COMPLETED})
+        if set(request.data.keys()) != {"status"} or requested_status not in allowed:
+            return Response({"detail": "Status change not allowed."}, status=status.HTTP_400_BAD_REQUEST)
+
+        serializer = self.get_serializer(appt, data={"status": requested_status}, partial=True)
         serializer.is_valid(raise_exception=True)
         self.perform_update(serializer)
         return Response(serializer.data)

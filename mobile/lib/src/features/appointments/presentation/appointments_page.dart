@@ -102,10 +102,10 @@ class _AppointmentList extends ConsumerWidget {
 
   final bool upcoming;
 
-  Future<void> _cancel(BuildContext context, WidgetRef ref, int id) async {
+  Future<void> _setStatus(BuildContext context, WidgetRef ref, int id, String status) async {
     final labels = AppLocalizations.of(context)!;
     try {
-      await ref.read(apiClientProvider).patch('/appointments/$id/', data: {'status': 'cancelled'});
+      await ref.read(apiClientProvider).patch('/appointments/$id/', data: {'status': status});
       ref.invalidate(appointmentsProvider);
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(labels.updated)));
@@ -124,6 +124,7 @@ class _AppointmentList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final labels = AppLocalizations.of(context)!;
     final appointments = ref.watch(appointmentsProvider);
+    final isDoctor = ref.watch(sessionProvider).valueOrNull?.role == 'doctor';
     return appointments.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (_, __) => Center(child: Text(labels.error)),
@@ -144,18 +145,30 @@ class _AppointmentList extends ConsumerWidget {
             itemBuilder: (context, index) {
               final a = filtered[index];
               final canCancel = a.status == 'pending' || a.status == 'on_going';
+              final canAccept = isDoctor && a.status == 'pending';
+              final canComplete = isDoctor && a.status == 'on_going';
+              final actions = <PopupMenuEntry<String>>[
+                if (canAccept) const PopupMenuItem(value: 'on_going', child: Text('Accept')),
+                if (canComplete) const PopupMenuItem(value: 'completed', child: Text('Complete')),
+                if (canCancel) const PopupMenuItem(value: 'cancelled', child: Text('Cancel')),
+              ];
               return ListTile(
                 leading: const Icon(Icons.event_available_outlined),
                 title: Text(a.doctorName.isEmpty ? a.patientName : a.doctorName),
                 subtitle: Text('${a.date} - ${a.notes}${a.patientName.isNotEmpty && a.doctorName.isNotEmpty ? '\n${a.patientName}' : ''}'),
                 isThreeLine: a.patientName.isNotEmpty && a.doctorName.isNotEmpty,
-                trailing: canCancel
-                    ? IconButton(
-                        icon: const Icon(Icons.cancel_outlined),
-                        tooltip: 'Cancel',
-                        onPressed: () => _cancel(context, ref, a.id),
-                      )
-                    : Chip(label: Text(a.status)),
+                trailing: actions.isEmpty
+                    ? Chip(label: Text(a.status))
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Chip(label: Text(a.status)),
+                          PopupMenuButton<String>(
+                            onSelected: (value) => _setStatus(context, ref, a.id, value),
+                            itemBuilder: (_) => actions,
+                          ),
+                        ],
+                      ),
               );
             },
           ),
