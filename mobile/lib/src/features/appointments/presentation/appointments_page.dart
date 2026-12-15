@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -240,7 +241,16 @@ class _NewAppointmentPageState extends ConsumerState<NewAppointmentPage> {
       context.go('/appointments');
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${labels.error}: $error')));
+      String message = '$error';
+      if (error is DioException) {
+        final data = error.response?.data;
+        if (data is Map) {
+          final detail = data['detail'] ?? data['date'] ?? data['doctor'];
+          if (detail is String) message = detail;
+          if (detail is List && detail.isNotEmpty) message = detail.first.toString();
+        }
+      }
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${labels.error}: $message')));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
