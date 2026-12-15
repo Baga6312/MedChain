@@ -17,15 +17,19 @@ class _AdBannerState extends State<AdBanner> {
   @override
   void initState() {
     super.initState();
-    _banner = BannerAd(
+    final ad = BannerAd(
       size: AdSize.banner,
       adUnitId: AdService.bannerUnitId,
       request: const AdRequest(),
       listener: BannerAdListener(
-        onAdLoaded: (_) => setState(() {}),
-        onAdFailedToLoad: (ad, error) => ad.dispose(),
+        onAdLoaded: (ad) => setState(() => _banner = ad as BannerAd),
+        onAdFailedToLoad: (ad, error) {
+          ad.dispose();
+          if (mounted) setState(() => _banner = null);
+        },
       ),
-    )..load();
+    );
+    ad.load();
   }
 
   @override
@@ -38,9 +42,13 @@ class _AdBannerState extends State<AdBanner> {
   Widget build(BuildContext context) {
     final ad = _banner;
     if (ad == null) return const SizedBox.shrink();
-    return SizedBox(
-      height: ad.size.height.toDouble(),
-      child: AdWidget(ad: ad),
+    return SafeArea(
+      top: false,
+      child: SizedBox(
+        width: ad.size.width.toDouble(),
+        height: ad.size.height.toDouble(),
+        child: AdWidget(ad: ad),
+      ),
     );
   }
 }

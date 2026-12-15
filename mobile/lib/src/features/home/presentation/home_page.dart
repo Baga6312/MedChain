@@ -10,6 +10,7 @@ import 'package:medchain_mobile/src/features/dashboard/data/dashboard_repository
 import 'package:medchain_mobile/src/shared/network/api_client.dart';
 import 'package:medchain_mobile/src/shared/theme/theme_provider.dart';
 import 'package:medchain_mobile/src/shared/config/api_config.dart';
+import 'package:medchain_mobile/src/shared/widgets/ad_banner.dart';
 
 final dashboardRepositoryProvider = Provider<DashboardRepository>(
   (ref) => DashboardRepository(ref.watch(apiClientProvider)),
@@ -180,6 +181,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           ],
         ),
       ),
+      bottomNavigationBar: const AdBanner(),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(episodesProvider),
         child: episodes.when(
