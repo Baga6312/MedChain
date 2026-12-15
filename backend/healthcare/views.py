@@ -166,8 +166,21 @@ class AppointmentViewSet(RoleFilteredMixin, StrictCrudMixin, viewsets.ModelViewS
         if patient:
             return self.queryset.filter(patient=patient)
         if doctor:
-            return self.queryset.filter(treatment_episode__doctor=doctor)
+            return self.queryset.filter(
+                Q(treatment_episode__doctor=doctor) | Q(doctor=doctor)
+            ).distinct()
         return self.queryset.none()
+
+    def create(self, request, *args, **kwargs):
+        # Patients can book their own appointments; admins keep full access.
+        if not _is_admin(request.user):
+            patient = Patient.objects.filter(user=request.user).first()
+            if not patient or str(request.data.get("patient")) != str(patient.pk):
+                return Response(
+                    {"detail": "Patients can only create their own appointments."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+        return super(RoleFilteredMixin, self).create(request, *args, **kwargs)
 
 
 class MedicalRecordViewSet(RoleFilteredMixin, StrictCrudMixin, viewsets.ModelViewSet):
@@ -187,7 +200,9 @@ class MedicalRecordViewSet(RoleFilteredMixin, StrictCrudMixin, viewsets.ModelVie
         if patient:
             return self.queryset.filter(patient=patient)
         if doctor:
-            return self.queryset.filter(treatment_episode__doctor=doctor)
+            return self.queryset.filter(
+                Q(treatment_episode__doctor=doctor) | Q(doctor=doctor)
+            ).distinct()
         return self.queryset.none()
 
 

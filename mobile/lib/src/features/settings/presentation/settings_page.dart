@@ -4,15 +4,43 @@ import 'package:go_router/go_router.dart';
 
 import 'package:medchain_mobile/l10n/generated/app_localizations.dart';
 import 'package:medchain_mobile/src/features/auth/presentation/session_provider.dart';
+import 'package:medchain_mobile/src/shared/config/api_config.dart';
 import 'package:medchain_mobile/src/shared/locale/locale_provider.dart';
 import 'package:medchain_mobile/src/shared/services/firebase_service.dart';
 import 'package:medchain_mobile/src/shared/theme/theme_provider.dart';
 
-class SettingsPage extends ConsumerWidget {
+class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends ConsumerState<SettingsPage> {
+  late final TextEditingController _apiUrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _apiUrl = TextEditingController(text: ApiConfig.baseUrl);
+  }
+
+  @override
+  void dispose() {
+    _apiUrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveApiUrl() async {
+    await ApiConfig.setBaseUrl(_apiUrl.text);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context)!.updated)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final labels = AppLocalizations.of(context)!;
     final themeMode = ref.watch(themeModeProvider);
     final locale = ref.watch(localeProvider);
@@ -45,6 +73,26 @@ class SettingsPage extends ConsumerWidget {
                     value: code,
                   ),
               ],
+            ),
+          ),
+          const Divider(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: TextField(
+              controller: _apiUrl,
+              decoration: const InputDecoration(
+                labelText: 'API base URL',
+                helperText: 'Example: http://192.168.1.10:8000/api',
+                border: OutlineInputBorder(),
+              ),
+              keyboardType: TextInputType.url,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: OutlinedButton(
+              onPressed: _saveApiUrl,
+              child: const Text('Save API URL'),
             ),
           ),
           const Divider(),

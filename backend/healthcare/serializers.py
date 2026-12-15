@@ -34,10 +34,13 @@ class PatientSerializer(serializers.ModelSerializer):
 
 
 class AppointmentSerializer(serializers.ModelSerializer):
+    patient_name = serializers.CharField(source='patient.name', read_only=True)
+    doctor_name = serializers.CharField(source='doctor.name', read_only=True)
+
     class Meta:
         model = Appointment
-        fields = ["id", "patient", "doctor", "treatment_episode", "date", "notes", "status"]
-        read_only_fields = ["id", "treatment_episode"]
+        fields = ["id", "patient", "patient_name", "doctor", "doctor_name", "treatment_episode", "date", "notes", "status"]
+        read_only_fields = ["id", "treatment_episode", "patient_name", "doctor_name"]
         extra_kwargs = {
             "notes": {"required": True, "allow_blank": False},
         }

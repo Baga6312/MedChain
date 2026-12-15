@@ -18,6 +18,8 @@ final apiClientProvider = Provider<Dio>((ref) {
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (options, handler) async {
+        // Apply current runtime URL so settings changes work without restart.
+        options.baseUrl = ApiConfig.baseUrl;
         final token = await storage.read(key: 'medchain_access_token');
         if (token != null && token.isNotEmpty) {
           options.headers['Authorization'] = 'Token $token';

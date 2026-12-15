@@ -1,0 +1,70 @@
+MedChain cold start (back -> front)
+===================================
+
+0) Prereqs
+- Docker/Podman + docker compose
+- Flutter SDK + Android SDK/platform-tools
+- Android phone on same Wi-Fi as PC (for physical device), USB debugging enabled
+
+1) Backend env
+- Copy/create `.env` in repo root (or use your existing env file).
+- Required values must be set (compose fails if missing): DB_*, DJANGO_*, MEDCHAIN_MASTER_KEY, etc.
+- MEDCHAIN_MASTER_KEY must be base64 of exactly 32 bytes.
+  Example generator:
+  python -c "import os,base64; print(base64.b64encode(os.urandom(32)).decode())"
+- For Google mobile login, set:
+  GOOGLE_OAUTH_CLIENT_ID=375196121791-2ushk66d3d9rkakj0ei0jtf6vn57d27e.apps.googleusercontent.com
+
+2) Start backend stack (from repo root)
+  cd /home/shad/Desktop/Projects/MedChain
+  docker compose up -d db redis backend
+
+  # if using the local test override/env used during dev:
+  # docker compose -f docker-compose.yml -f /tmp/opencode/backend-override.yml --env-file /tmp/opencode/medchain-test.env up -d backend
+
+3) Check backend is up
+  curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8000/api/docs/
+  # expect 200
+
+4) (Optional) confirm Google client ID is loaded in backend
+  docker compose exec -T backend python manage.py shell -c "from django.conf import settings; print(bool(settings.GOOGLE_OAUTH_CLIENT_ID))"
+
+5) Find your PC LAN IP (for physical phone)
+  hostname -I | awk '{print $1}'
+  # example: 192.168.1.17
+
+6) Allow phone to reach backend (Linux firewall, if active)
+  sudo ufw allow from 192.168.1.0/24 to any port 8000 proto tcp
+
+7) Flutter deps
+  cd /home/shad/Desktop/Projects/MedChain/mobile
+  flutter pub get
+
+8) Run on physical Android device
+  adb devices
+  flutter run -d <DEVICE_ID> --dart-define=API_BASE_URL=http://<PC_LAN_IP>:8000/api
+
+  # example:
+  # flutter run -d 45101FDJG0019F --debug --dart-define=API_BASE_URL=http://192.168.1.17:8000/api
+
+9) Run on Android emulator (no PC IP needed)
+  flutter run -d emulator-5554
+  # default API URL is http://10.0.2.2:8000/api
+
+10) If PC IP changes (no rebuild needed)
+- Open app -> Settings -> "API base URL" -> set:
+  http://<NEW_PC_LAN_IP>:8000/api
+- Tap "Save API URL" and retry.
+
+11) Useful checks
+  flutter analyze
+  flutter test
+
+12) Demo accounts (seeded by backend)
+  Patient: demo.patient@medchain.local / LocalDemo123!
+  Doctor:  demo.doctor@medchain.local / <MEDCHAIN_DEMO_PASSWORD>
+
+Notes
+- The app no longer hardcodes your PC IP in source. Default is emulator URL (10.0.2.2).
+  For a real phone, pass --dart-define=API_BASE_URL=... or set it in Settings.
+- Google mobile login needs GOOGLE_OAUTH_CLIENT_ID on backend and Firebase Android SHA-1/SHA-256 registered.

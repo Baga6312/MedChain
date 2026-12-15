@@ -1,14 +1,44 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:medchain_mobile/l10n/generated/app_localizations.dart';
+import 'package:medchain_mobile/src/features/auth/presentation/session_provider.dart';
+import 'package:medchain_mobile/src/features/catalog/data/catalog_repository.dart';
+import 'package:medchain_mobile/src/shared/network/api_client.dart';
 import 'package:medchain_mobile/src/shared/services/ad_service.dart';
 import 'package:medchain_mobile/src/shared/services/firebase_service.dart';
 import 'package:medchain_mobile/src/shared/services/firestore_repository.dart';
 import 'package:medchain_mobile/src/shared/services/push_service.dart';
-import 'package:medchain_mobile/src/features/catalog/data/catalog_repository.dart';
+
+class Appointment {
+  const Appointment({required this.id, required this.patientName, required this.doctorName, required this.date, required this.notes, required this.status});
+
+  factory Appointment.fromJson(Map<String, dynamic> json) => Appointment(
+        id: json['id'] as int? ?? 0,
+        patientName: (json['patient_name'] ?? json['patient'] ?? '').toString(),
+        doctorName: (json['doctor_name'] ?? json['doctor'] ?? '').toString(),
+        date: (json['date'] ?? '').toString(),
+        notes: (json['notes'] ?? '').toString(),
+        status: (json['status'] ?? '').toString(),
+      );
+
+  final int id;
+  final String patientName;
+  final String doctorName;
+  final String date;
+  final String notes;
+  final String status;
+}
+
+final appointmentsProvider = FutureProvider.autoDispose<List<Appointment>>((ref) async {
+  final client = ref.watch(apiClientProvider);
+  final response = await client.get<List<dynamic>>('/appointments/');
+  return (response.data ?? const [])
+      .whereType<Map<String, dynamic>>()
+      .map(Appointment.fromJson)
+      .toList();
+});
 
 class AppointmentsPage extends ConsumerStatefulWidget {
   const AppointmentsPage({super.key});
@@ -36,6 +66,7 @@ class _AppointmentsPageState extends ConsumerState<AppointmentsPage>
   @override
   Widget build(BuildContext context) {
     final labels = AppLocalizations.of(context)!;
+    final isDoctor = ref.watch(sessionProvider).valueOrNull?.role == 'doctor';
     return Scaffold(
       appBar: AppBar(
         title: Text(labels.appointments),
@@ -47,16 +78,18 @@ class _AppointmentsPageState extends ConsumerState<AppointmentsPage>
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => context.go('/appointments/new'),
-        tooltip: labels.newAppointment,
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: isDoctor
+          ? null
+          : FloatingActionButton(
+              onPressed: () => context.go('/appointments/new'),
+              tooltip: labels.newAppointment,
+              child: const Icon(Icons.add),
+            ),
       body: TabBarView(
         controller: _tabs,
-        children: [
-          const _AppointmentList(upcoming: true),
-          const _AppointmentList(upcoming: false),
+        children: const [
+          _AppointmentList(upcoming: true),
+          _AppointmentList(upcoming: false),
         ],
       ),
     );
@@ -71,33 +104,33 @@ class _AppointmentList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final labels = AppLocalizations.of(context)!;
-    final uid = FirebaseAuthService().currentUser?.uid;
-    if (uid == null || !FirebaseService.isAvailable) {
-      return Center(child: Text(labels.empty));
-    }
-    final stream = ref.watch(firestoreRepositoryProvider).appointments(uid);
-    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: stream,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          return Center(child: Text(labels.error));
-        }
-        final docs = snapshot.data?.docs ?? const [];
-        if (docs.isEmpty) return Center(child: Text(labels.empty));
-        return ListView.builder(
-          itemCount: docs.length,
-          itemBuilder: (context, index) {
-            final data = docs[index].data();
-            return ListTile(
-              leading: const Icon(Icons.event_available_outlined),
-              title: Text(data['doctorName'] as String? ?? ''),
-              subtitle: Text('${data['date'] ?? ''} - ${data['reason'] ?? ''}'),
-              trailing: Chip(label: Text(data['status'] as String? ?? '')),
-            );
-          },
+    final appointments = ref.watch(appointmentsProvider);
+    return appointments.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (_, __) => Center(child: Text(labels.error)),
+      data: (items) {
+        final now = DateTime.now();
+        final filtered = items.where((a) {
+          final dt = DateTime.tryParse(a.date);
+          final isPast = dt != null && dt.isBefore(DateTime(now.year, now.month, now.day));
+          return upcoming ? !isPast : isPast;
+        }).toList();
+        if (filtered.isEmpty) return Center(child: Text(labels.empty));
+        return RefreshIndicator(
+          onRefresh: () => ref.refresh(appointmentsProvider.future),
+          child: ListView.builder(
+            itemCount: filtered.length,
+            itemBuilder: (context, index) {
+              final a = filtered[index];
+              return ListTile(
+                leading: const Icon(Icons.event_available_outlined),
+                title: Text(a.doctorName.isEmpty ? a.patientName : a.doctorName),
+                subtitle: Text('${a.date} - ${a.notes}${a.patientName.isNotEmpty && a.doctorName.isNotEmpty ? '\n${a.patientName}' : ''}'),
+                isThreeLine: a.patientName.isNotEmpty && a.doctorName.isNotEmpty,
+                trailing: Chip(label: Text(a.status)),
+              );
+            },
+          ),
         );
       },
     );
@@ -113,15 +146,13 @@ class NewAppointmentPage extends ConsumerStatefulWidget {
 
 class _NewAppointmentPageState extends ConsumerState<NewAppointmentPage> {
   final _formKey = GlobalKey<FormState>();
-  final _doctor = TextEditingController();
   final _date = TextEditingController();
   final _reason = TextEditingController();
-  String? _selectedDoctor;
+  Doctor? _selectedDoctor;
   bool _saving = false;
 
   @override
   void dispose() {
-    _doctor.dispose();
     _date.dispose();
     _reason.dispose();
     super.dispose();
@@ -131,38 +162,51 @@ class _NewAppointmentPageState extends ConsumerState<NewAppointmentPage> {
     if (!_formKey.currentState!.validate()) return;
     final labels = AppLocalizations.of(context)!;
     setState(() => _saving = true);
-    final uid = FirebaseAuthService().currentUser?.uid;
-    if (uid == null) {
-      _show(labels.error);
-      setState(() => _saving = false);
-      return;
-    }
-    final repository = ref.read(firestoreRepositoryProvider);
-    await repository.saveAppointment(
-      uid: uid,
-      doctorName: (_selectedDoctor ?? _doctor.text).trim(),
-      date: _date.text.trim(),
-      reason: _reason.text.trim(),
-    );
-    await repository.addNotification(
-      uid: uid,
-      title: labels.newAppointment,
-      body: labels.appointmentCreated,
-      screen: '/appointments',
-    );
-    await PushNotificationService.notifyAction(
-      title: labels.newAppointment,
-      body: labels.appointmentCreated,
-      screen: '/appointments',
-    );
-    await AdService.showInterstitial();
-    if (!mounted) return;
-    _show(labels.appointmentCreated);
-    context.go('/appointments');
-  }
+    try {
+      final client = ref.read(apiClientProvider);
+      // Current patient id from backend (patient role returns own record).
+      final patients = await client.get<List<dynamic>>('/patients/');
+      final list = (patients.data ?? const []).whereType<Map<String, dynamic>>().toList();
+      if (list.isEmpty) throw Exception('No patient record');
+      final patientId = list.first['id'];
+      final doctor = _selectedDoctor;
+      if (doctor == null) throw Exception('No doctor');
 
-  void _show(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      await client.post('/appointments/', data: {
+        'patient': patientId,
+        'doctor': doctor.id,
+        'date': _date.text.trim(),
+        'notes': _reason.text.trim(),
+        'status': 'pending',
+      });
+
+      // Keep a Firestore notification for the in-app notifications screen.
+      final uid = FirebaseAuthService().currentUser?.uid;
+      if (uid != null && FirebaseService.isAvailable) {
+        final repository = ref.read(firestoreRepositoryProvider);
+        await repository.addNotification(
+          uid: uid,
+          title: labels.newAppointment,
+          body: labels.appointmentCreated,
+          screen: '/appointments',
+        );
+      }
+      await PushNotificationService.notifyAction(
+        title: labels.newAppointment,
+        body: labels.appointmentCreated,
+        screen: '/appointments',
+      );
+      await AdService.showInterstitial();
+      if (!mounted) return;
+      ref.invalidate(appointmentsProvider);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(labels.appointmentCreated)));
+      context.go('/appointments');
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${labels.error}: $error')));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   // Native picker avoids manual format errors and respects the device locale.
@@ -195,24 +239,23 @@ class _NewAppointmentPageState extends ConsumerState<NewAppointmentPage> {
             return Center(child: Text(labels.networkError));
           }
           final doctors = snapshot.data ?? const <Doctor>[];
-          _selectedDoctor ??= doctors.isEmpty ? null : doctors.first.name;
+          _selectedDoctor ??= doctors.isEmpty ? null : doctors.first;
           return Form(
             key: _formKey,
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                DropdownButtonFormField<String>(
-                  initialValue: doctors.isEmpty ? null : doctors.first.name,
+                DropdownButtonFormField<Doctor>(
+                  initialValue: _selectedDoctor,
                   decoration: InputDecoration(labelText: labels.doctors),
                   items: [
                     for (final doctor in doctors)
-                      DropdownMenuItem<String>(
-                        value: doctor.name,
+                      DropdownMenuItem<Doctor>(
+                        value: doctor,
                         child: Text(doctor.name),
                       ),
                   ],
-                  validator: (value) =>
-                      value == null || value.isEmpty ? labels.fieldRequired : null,
+                  validator: (value) => value == null ? labels.fieldRequired : null,
                   onChanged: (value) => _selectedDoctor = value,
                 ),
                 const SizedBox(height: 12),

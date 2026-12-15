@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:firebase_storage/firebase_storage.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,10 +9,10 @@ import 'package:path_provider/path_provider.dart';
 
 import 'package:medchain_mobile/l10n/generated/app_localizations.dart';
 import 'package:medchain_mobile/src/features/auth/data/auth_repository.dart';
+import 'package:medchain_mobile/src/features/auth/domain/auth_user.dart';
 import 'package:medchain_mobile/src/features/auth/presentation/session_provider.dart';
 import 'package:medchain_mobile/src/shared/config/api_config.dart';
-import 'package:medchain_mobile/src/shared/services/firebase_service.dart';
-import 'package:medchain_mobile/src/shared/services/firestore_repository.dart';
+import 'package:medchain_mobile/src/shared/network/api_client.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
@@ -75,8 +75,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     context.pop();
   }
 
-  // Picks a local image, uploads to Firebase Storage when available, and
-  // stores the resulting URL in the user's Firestore profile document.
+  // Picks a local image and uploads it to backend profile (avatar field).
+  // Local preview shown immediately; backend is source of truth for avatar.
   Future<void> _pickPhoto() async {
     final picker = ImagePicker();
     final picked = await picker.pickImage(source: ImageSource.gallery, maxWidth: 1024, imageQuality: 85);
@@ -85,20 +85,23 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     try {
       final localPath = await _persistLocally(picked);
       if (mounted) setState(() => _localPhotoPath = localPath);
-      final uid = FirebaseAuthService().currentUser?.uid;
-      if (uid != null && FirebaseService.isAvailable) {
-        final storageRef = FirebaseStorage.instance.ref().child('users/$uid/avatar.jpg');
-        await storageRef.putFile(File(picked.path), SettableMetadata(contentType: 'image/jpeg'));
-        final url = await storageRef.getDownloadURL();
-        await ref.read(firestoreRepositoryProvider).saveProfile(uid, {'avatarUrl': url});
-      }
+
+      final form = FormData.fromMap({
+        'avatar': await MultipartFile.fromFile(picked.path, filename: 'avatar.jpg'),
+      });
+      final response = await ref.read(apiClientProvider).patch<Map<String, dynamic>>(
+        '/auth/profile/',
+        data: form,
+      );
+      final user = AuthUser.fromJson(response.data ?? <String, dynamic>{});
+      ref.read(sessionProvider.notifier).setUser(user);
+
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context)!.updated)),
       );
     } catch (error) {
       if (!mounted) return;
-      // Local copy is still shown; upload failure is surfaced but not fatal.
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('${AppLocalizations.of(context)!.error}: $error')),
       );
