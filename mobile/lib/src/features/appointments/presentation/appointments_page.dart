@@ -102,6 +102,21 @@ class _AppointmentList extends ConsumerWidget {
 
   final bool upcoming;
 
+  (String, Color) _statusStyle(String status) {
+    switch (status) {
+      case 'pending':
+        return ('Pending', Colors.orange);
+      case 'on_going':
+        return ('On going', Colors.blue);
+      case 'completed':
+        return ('Completed', Colors.green);
+      case 'cancelled':
+        return ('Cancelled', Colors.red);
+      default:
+        return (status, Colors.grey);
+    }
+  }
+
   Future<void> _setStatus(BuildContext context, WidgetRef ref, int id, String status) async {
     final labels = AppLocalizations.of(context)!;
     try {
@@ -152,17 +167,24 @@ class _AppointmentList extends ConsumerWidget {
                 if (canComplete) const PopupMenuItem(value: 'completed', child: Text('Complete')),
                 if (canCancel) const PopupMenuItem(value: 'cancelled', child: Text('Cancel')),
               ];
+              final (statusLabel, statusColor) = _statusStyle(a.status);
+              final statusChip = Chip(
+                label: Text(statusLabel),
+                backgroundColor: statusColor.withValues(alpha: 0.15),
+                labelStyle: TextStyle(color: statusColor, fontWeight: FontWeight.w600),
+                side: BorderSide(color: statusColor.withValues(alpha: 0.4)),
+              );
               return ListTile(
                 leading: const Icon(Icons.event_available_outlined),
                 title: Text(a.doctorName.isEmpty ? a.patientName : a.doctorName),
                 subtitle: Text('${a.date} - ${a.notes}${a.patientName.isNotEmpty && a.doctorName.isNotEmpty ? '\n${a.patientName}' : ''}'),
                 isThreeLine: a.patientName.isNotEmpty && a.doctorName.isNotEmpty,
                 trailing: actions.isEmpty
-                    ? Chip(label: Text(a.status))
+                    ? statusChip
                     : Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Chip(label: Text(a.status)),
+                          statusChip,
                           PopupMenuButton<String>(
                             onSelected: (value) => _setStatus(context, ref, a.id, value),
                             itemBuilder: (_) => actions,
