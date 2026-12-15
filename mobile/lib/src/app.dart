@@ -161,6 +161,7 @@ class MedChainApp extends ConsumerWidget {
     PushNotificationService.router = router;
 
     return MaterialApp.router(
+      debugShowCheckedModeBanner: false,
       title: 'MedChain',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0553B1)),
