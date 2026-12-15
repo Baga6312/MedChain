@@ -40,11 +40,17 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     FocusScope.of(context).unfocus();
     setState(() => _isSubmitting = true);
     try {
+      // Best effort: the backend account is authoritative. A Firebase-only
+      // failure (for example an email already used there) must not block it.
       if (FirebaseService.isAvailable) {
-        await FirebaseAuthService().registerWithEmail(
-          email: _email.text,
-          password: _password.text,
-        );
+        try {
+          await FirebaseAuthService().registerWithEmail(
+            email: _email.text,
+            password: _password.text,
+          );
+        } catch (error) {
+          debugPrint('Firebase email registration skipped: ${firebaseErrorMessage(error)}');
+        }
       }
       await ref.read(sessionProvider.notifier).register(
             email: _email.text,

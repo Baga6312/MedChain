@@ -33,6 +33,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     }
 
     FocusScope.of(context).unfocus();
+    // Best effort: Django remains the source of truth for demo accounts, so a
+    // Firebase-only failure must not block a valid backend sign-in.
     if (FirebaseService.isAvailable) {
       try {
         await FirebaseAuthService().signInWithEmail(
@@ -40,9 +42,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           password: _passwordController.text,
         );
       } catch (error) {
-        if (!mounted) return;
-        _showError(firebaseErrorMessage(error));
-        return;
+        debugPrint('Firebase email sign-in skipped: ${firebaseErrorMessage(error)}');
       }
     }
     await ref.read(sessionProvider.notifier).login(
