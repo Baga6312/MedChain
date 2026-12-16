@@ -60,5 +60,10 @@
   "noResults": "Aucun resultat.",
   "date": "Date",
   "networkError": "Impossible de joindre le serveur.",
-  "patients": "Patients"
+  "patients": "Patients",
+  "assistant": "Assistant IA",
+  "assistantHint": "Demandez les disponibilites des medecins...",
+  "assistantSend": "Envoyer",
+  "assistantThinking": "Reflection...",
+  "assistantError": "Assistant indisponible. Reessayez."
 }

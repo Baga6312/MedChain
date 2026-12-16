@@ -194,4 +194,19 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get patients => 'المرضى';
+
+  @override
+  String get assistant => 'مساعد الذكاء الاصطناعي';
+
+  @override
+  String get assistantHint => 'اسال عن جاهزية الاطباء...';
+
+  @override
+  String get assistantSend => 'إرسال';
+
+  @override
+  String get assistantThinking => 'جارٍ التفكير...';
+
+  @override
+  String get assistantError => 'المساعد غير متاح. حاول مرة اخرى.';
 }

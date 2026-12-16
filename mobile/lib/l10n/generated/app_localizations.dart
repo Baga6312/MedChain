@@ -471,6 +471,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Patients'**
   String get patients;
+
+  /// No description provided for @assistant.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Assistant'**
+  String get assistant;
+
+  /// No description provided for @assistantHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about doctor availability...'**
+  String get assistantHint;
+
+  /// No description provided for @assistantSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get assistantSend;
+
+  /// No description provided for @assistantThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking...'**
+  String get assistantThinking;
+
+  /// No description provided for @assistantError.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant unavailable. Try again.'**
+  String get assistantError;
 }
 
 class _AppLocalizationsDelegate

@@ -60,5 +60,10 @@
   "noResults": "No results.",
   "date": "Date",
   "networkError": "Unable to reach the server.",
-  "patients": "Patients"
+  "patients": "Patients",
+  "assistant": "AI Assistant",
+  "assistantHint": "Ask about doctor availability...",
+  "assistantSend": "Send",
+  "assistantThinking": "Thinking...",
+  "assistantError": "Assistant unavailable. Try again."
 }

@@ -88,6 +88,12 @@ GOOGLE_OAUTH_CLIENT_SECRET = os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET", "")
 GOOGLE_OAUTH_REDIRECT_URI = os.environ.get("GOOGLE_OAUTH_REDIRECT_URI", "")
 FRONTEND_OAUTH_CALLBACK_URL = os.environ.get("FRONTEND_OAUTH_CALLBACK_URL", "")
 
+# Gemini key never ships to clients; only the backend reads it from the environment.
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+GEMINI_TIMEOUT_SECONDS = float(os.environ.get("GEMINI_TIMEOUT_SECONDS", "8"))
+ASSISTANT_HISTORY_LIMIT = int(os.environ.get("ASSISTANT_HISTORY_LIMIT", "50"))
+
 
 
 

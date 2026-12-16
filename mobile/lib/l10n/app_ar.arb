@@ -60,5 +60,10 @@
   "noResults": "لا توجد نتائج",
   "date": "التاريخ",
   "networkError": "تعذر الوصول إلى الخادم",
-  "patients": "المرضى"
+  "patients": "المرضى",
+  "assistant": "مساعد الذكاء الاصطناعي",
+  "assistantHint": "اسال عن جاهزية الاطباء...",
+  "assistantSend": "إرسال",
+  "assistantThinking": "جارٍ التفكير...",
+  "assistantError": "المساعد غير متاح. حاول مرة اخرى."
 }

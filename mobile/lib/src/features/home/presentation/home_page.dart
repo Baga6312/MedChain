@@ -154,6 +154,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               (Icons.description_outlined, labels.records, '/home/records'),
               (Icons.calendar_month_outlined, labels.appointments, '/appointments'),
               (Icons.notifications_outlined, labels.notifications, '/notifications'),
+              (Icons.smart_toy_outlined, labels.assistant, '/assistant'),
               (Icons.settings_outlined, labels.settings, '/settings'),
               if (user?.role == 'admin')
                 (Icons.admin_panel_settings_outlined, labels.admin, '/admin'),
@@ -181,6 +182,11 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
           ],
         ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        tooltip: labels.assistant,
+        onPressed: () => context.go('/assistant'),
+        child: const Icon(Icons.smart_toy_outlined),
       ),
       bottomNavigationBar: const AdBanner(),
       body: RefreshIndicator(

@@ -196,4 +196,19 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get patients => 'Patients';
+
+  @override
+  String get assistant => 'Assistant IA';
+
+  @override
+  String get assistantHint => 'Demandez les disponibilites des medecins...';
+
+  @override
+  String get assistantSend => 'Envoyer';
+
+  @override
+  String get assistantThinking => 'Reflection...';
+
+  @override
+  String get assistantError => 'Assistant indisponible. Reessayez.';
 }

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:medchain_mobile/l10n/generated/app_localizations.dart';
 import 'package:medchain_mobile/src/features/admin/presentation/admin_page.dart';
+import 'package:medchain_mobile/src/features/assistant/presentation/ai_assistant_page.dart';
 import 'package:medchain_mobile/src/features/appointments/presentation/appointments_page.dart';
 import 'package:medchain_mobile/src/features/auth/presentation/login_page.dart';
 import 'package:medchain_mobile/src/features/auth/presentation/register_page.dart';
@@ -63,6 +64,11 @@ class MedChainApp extends ConsumerWidget {
           path: '/notifications',
           name: 'notifications',
           builder: (context, state) => const NotificationsPage(),
+        ),
+        GoRoute(
+          path: '/assistant',
+          name: 'assistant',
+          builder: (context, state) => const AiAssistantPage(),
         ),
         GoRoute(
           path: '/settings',

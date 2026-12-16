@@ -39,6 +39,26 @@ class AppNotification(models.Model):
         ordering = ['-created_at']
 
 
+class AssistantMessage(models.Model):
+    """One turn of a user's AI assistant chat. Scoped to a single user."""
+
+    class Role(models.TextChoices):
+        USER = "user", "User"
+        ASSISTANT = "assistant", "Assistant"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="assistant_messages",
+    )
+    role = models.CharField(max_length=10, choices=Role.choices)
+    text = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
 class AuditLog(models.Model):
     class Result(models.TextChoices):
         SUCCESS = "success", "Success"
