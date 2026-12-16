@@ -3,7 +3,7 @@ from functools import lru_cache
 
 
 def _enabled():
-    return bool(os.environ.get("FIREBASE_ADMIN_CREDENTIALS"))
+    return os.environ.get("FIREBASE_SYNC_ENABLED") == "true" and bool(os.environ.get("FIREBASE_ADMIN_CREDENTIALS"))
 
 
 @lru_cache(maxsize=1)

@@ -24,6 +24,7 @@ from .models import (
     TreatmentEvent,
     TreatmentPhase,
     UserProfile,
+    AppNotification,
 )
 from .serializers import (
     AppointmentSerializer,
@@ -37,6 +38,12 @@ from .serializers import (
 
 def _bad(detail):
     return Response({"detail": detail}, status=status.HTTP_400_BAD_REQUEST)
+
+
+def _notify(user, title, body, screen='/notifications'):
+    if not user:
+        return
+    AppNotification.objects.create(user=user, title=title, body=body, screen=screen)
 
 
 def _is_admin(user):
@@ -186,6 +193,11 @@ class AppointmentViewSet(RoleFilteredMixin, StrictCrudMixin, viewsets.ModelViewS
                 )
         return super(RoleFilteredMixin, self).create(request, *args, **kwargs)
 
+    def perform_create(self, serializer):
+        appt = serializer.save()
+        doctor_user = getattr(appt.doctor, "user", None)
+        _notify(doctor_user, "New appointment", f"{appt.patient.name} booked an appointment.", "/appointments")
+
     def partial_update(self, request, *args, **kwargs):
         # Admin full access; patient can cancel; assigned doctor can accept/complete/cancel.
         if _is_admin(request.user):
@@ -208,10 +220,31 @@ class AppointmentViewSet(RoleFilteredMixin, StrictCrudMixin, viewsets.ModelViewS
         serializer = self.get_serializer(appt, data={"status": requested_status}, partial=True)
         serializer.is_valid(raise_exception=True)
         self.perform_update(serializer)
+        if requested_status == Appointment.Status.ON_GOING:
+            _notify(getattr(appt.patient, "user", None), "Appointment accepted", f"Dr. {appt.doctor.name} accepted your appointment.", "/appointments")
+        elif requested_status == Appointment.Status.COMPLETED:
+            _notify(getattr(appt.patient, "user", None), "Appointment completed", f"Your appointment with Dr. {appt.doctor.name} is completed.", "/appointments")
         return Response(serializer.data)
 
 
 SLOT_HOURS = (8, 10, 14, 16)
+
+
+@api_view(["GET"])
+@permission_classes([permissions.IsAuthenticated])
+def notifications(request):
+    rows = AppNotification.objects.filter(user=request.user).order_by("-created_at")[:100]
+    return Response([
+        {
+            "id": n.id,
+            "title": n.title,
+            "body": n.body,
+            "screen": n.screen,
+            "is_read": n.is_read,
+            "created_at": n.created_at,
+        }
+        for n in rows
+    ])
 
 
 @api_view(["GET"])
@@ -308,14 +341,19 @@ class TreatmentEpisodeViewSet(RoleFilteredMixin, StrictCrudMixin, viewsets.Model
             return _bad("Only patients or doctors can create a treatment.")
         if not patient or not doctor:
             return _bad("A valid patient and doctor are required.")
-        episode = TreatmentEpisode.objects.create(
-            patient=patient,
-            doctor=doctor,
-            reason=str(request.data.get("reason", "")).strip(),
-            notes=str(request.data.get("notes", "")).strip(),
-            status=TreatmentEpisode.Status.ACTIVE if role == UserProfile.Role.DOCTOR else TreatmentEpisode.Status.REQUESTED,
-            started_at=timezone.now() if role == UserProfile.Role.DOCTOR else None,
-        )
+        try:
+            episode = TreatmentEpisode.objects.create(
+                patient=patient,
+                doctor=doctor,
+                reason=str(request.data.get("reason", "")).strip(),
+                notes=str(request.data.get("notes", "")).strip(),
+                status=TreatmentEpisode.Status.ACTIVE if role == UserProfile.Role.DOCTOR else TreatmentEpisode.Status.REQUESTED,
+                started_at=timezone.now() if role == UserProfile.Role.DOCTOR else None,
+            )
+        except Exception:
+            return _bad("An active treatment for this patient and doctor already exists.")
+        if role == UserProfile.Role.DOCTOR:
+            _notify(getattr(patient, "user", None), "New treatment", f"Dr. {doctor.name} started a treatment for you.", "/home/treatments")
         return Response(_episode_data([episode])[0], status=status.HTTP_201_CREATED)
 
     def partial_update(self, request, *args, **kwargs):

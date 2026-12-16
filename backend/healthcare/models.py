@@ -23,6 +23,22 @@ class UserProfile(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
 
+class AppNotification(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='app_notifications',
+    )
+    title = models.CharField(max_length=200)
+    body = models.TextField(blank=True)
+    screen = models.CharField(max_length=200, blank=True, default='/home')
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
 class AuditLog(models.Model):
     class Result(models.TextChoices):
         SUCCESS = "success", "Success"

@@ -1,0 +1,96 @@
+{
+  "skills": {
+    "100x": {
+      "commit": "09aefcb502e00eb500818ca362036ba99d082f98",
+      "computedHash": "c65f44ef860dff8e922d658a11a1107b6854b5d6c3980500b30f89f0e62cc2c9",
+      "skillPath": "skills/100x/SKILL.md",
+      "source": "DeadInternetStudios/100x-engineer-skill",
+      "sourceType": "github"
+    },
+    "100x-adhd": {
+      "commit": "09aefcb502e00eb500818ca362036ba99d082f98",
+      "computedHash": "9005c0cdb1d4a97a69d300145ffb2225d47d4d58ceb37772af0a4c4db317b26d",
+      "skillPath": "skills/100x-adhd/SKILL.md",
+      "source": "DeadInternetStudios/100x-engineer-skill",
+      "sourceType": "github"
+    },
+    "100x-bakeoff": {
+      "commit": "09aefcb502e00eb500818ca362036ba99d082f98",
+      "computedHash": "67a5e7ac98b962d182465c333c432f67cdd8686163b433c6e2854e771c9dc0b2",
+      "skillPath": "skills/100x-bakeoff/SKILL.md",
+      "source": "DeadInternetStudios/100x-engineer-skill",
+      "sourceType": "github"
+    },
+    "100x-continue": {
+      "commit": "09aefcb502e00eb500818ca362036ba99d082f98",
+      "computedHash": "2d5b3516318086f5a531f5cd8b3c38f305f2df107288369269d22f4f27180476",
+      "skillPath": "skills/100x-continue/SKILL.md",
+      "source": "DeadInternetStudios/100x-engineer-skill",
+      "sourceType": "github"
+    },
+    "100x-grind": {
+      "commit": "09aefcb502e00eb500818ca362036ba99d082f98",
+      "computedHash": "e3cc61ac141ddb65a1eb5a46c309ae9fa0feb75c4626fd518206be3ad5a4edc7",
+      "skillPath": "skills/100x-grind/SKILL.md",
+      "source": "DeadInternetStudios/100x-engineer-skill",
+      "sourceType": "github"
+    },
+    "100x-judge": {
+      "commit": "09aefcb502e00eb500818ca362036ba99d082f98",
+      "computedHash": "37047e12c89b46c2ba711a09673c1e382633052ca1d6315dd6835bc4f0e02a84",
+      "skillPath": "skills/100x-judge/SKILL.md",
+      "source": "DeadInternetStudios/100x-engineer-skill",
+      "sourceType": "github"
+    },
+    "100x-mockup": {
+      "commit": "09aefcb502e00eb500818ca362036ba99d082f98",
+      "computedHash": "a2df0644165cede6822b613de710723cecd44792bc993ca7328bde98948a18bb",
+      "skillPath": "skills/100x-mockup/SKILL.md",
+      "source": "DeadInternetStudios/100x-engineer-skill",
+      "sourceType": "github"
+    },
+    "100x-overnight": {
+      "commit": "09aefcb502e00eb500818ca362036ba99d082f98",
+      "computedHash": "ff55184847f85173478d6836659fe83cb331846101687aa03ae0d13bbbede230",
+      "skillPath": "skills/100x-overnight/SKILL.md",
+      "source": "DeadInternetStudios/100x-engineer-skill",
+      "sourceType": "github"
+    },
+    "100x-report": {
+      "commit": "09aefcb502e00eb500818ca362036ba99d082f98",
+      "computedHash": "59119a8739b45892634da6f320bc53c139958eec3d7cdf924f0dfd5b01138a5f",
+      "skillPath": "skills/100x-report/SKILL.md",
+      "source": "DeadInternetStudios/100x-engineer-skill",
+      "sourceType": "github"
+    },
+    "100x-setup": {
+      "commit": "09aefcb502e00eb500818ca362036ba99d082f98",
+      "computedHash": "80785fe617cb7b28d96119cf629d4c45280638a7334835275aab3673c901ddf4",
+      "skillPath": "skills/100x-setup/SKILL.md",
+      "source": "DeadInternetStudios/100x-engineer-skill",
+      "sourceType": "github"
+    },
+    "100x-solo": {
+      "commit": "09aefcb502e00eb500818ca362036ba99d082f98",
+      "computedHash": "a0a1b35779e3e36d790b4bc42e223fc02b1e184f88913686034d86de9658dfbb",
+      "skillPath": "skills/100x-solo/SKILL.md",
+      "source": "DeadInternetStudios/100x-engineer-skill",
+      "sourceType": "github"
+    },
+    "100x-status": {
+      "commit": "09aefcb502e00eb500818ca362036ba99d082f98",
+      "computedHash": "1af4b96e9bb7cbf8ce046f9454ffa24c4bfda038cd79ba47096baa5938dc2c9b",
+      "skillPath": "skills/100x-status/SKILL.md",
+      "source": "DeadInternetStudios/100x-engineer-skill",
+      "sourceType": "github"
+    },
+    "100x-wrapup": {
+      "commit": "09aefcb502e00eb500818ca362036ba99d082f98",
+      "computedHash": "f064162614a147f177865be2433dcf27db12e44a48febd8f9762d144ab386962",
+      "skillPath": "skills/100x-wrapup/SKILL.md",
+      "source": "DeadInternetStudios/100x-engineer-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
